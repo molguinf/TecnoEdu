@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers
 {
@@ -18,69 +19,49 @@ namespace TecnoEdu.Controllers
         // GET: Courses?search=web&modality=Presencial&categoryId=1&page=2
         public async Task<IActionResult> Index(string? search, string? modality, int? categoryId, int page = 1)
         {
-            search = search?.Trim() ?? "";
-            modality = modality?.Trim() ?? "";
+            var filters = await CatalogQueries.LoadFiltersAsync(_dbContext);
+            filters.Search = search?.Trim() ?? "";
+            filters.Modality = modality?.Trim() ?? "";
+            filters.CategoryId = categoryId;
 
-            // Only active courses from approved institutes are public.
-            var publicCourses = _dbContext.Courses
-                .Where(c => c.IsActive && c.Institute.VerificationStatus == "Approved");
-
-            var courses = publicCourses;
-            if (search != "")
+            // 1. Apply the filters the visitor chose.
+            var courses = CatalogQueries.PublicCourses(_dbContext);
+            if (filters.Search != "")
             {
-                courses = courses.Where(c => c.Title.Contains(search)
-                    || c.Description.Contains(search)
-                    || c.Institute.Name.Contains(search));
+                courses = courses.Where(c => c.Title.Contains(filters.Search)
+                    || c.Description.Contains(filters.Search)
+                    || c.Institute.Name.Contains(filters.Search));
             }
-            if (modality != "")
+            if (filters.Modality != "")
             {
-                courses = courses.Where(c => c.Modality == modality);
+                courses = courses.Where(c => c.Modality == filters.Modality);
             }
             if (categoryId != null)
             {
                 courses = courses.Where(c => c.CategoryId == categoryId);
             }
 
+            // 2. Work out the pages. A page number out of range goes to the closest valid page.
             int totalCourses = await courses.CountAsync();
             int totalPages = Math.Max(1, (int)Math.Ceiling(totalCourses / (double)PageSize));
             page = Math.Clamp(page, 1, totalPages);
 
+            // 3. Load only the courses of the current page.
+            //    Ordering by id after the title keeps courses with the same title on a fixed page.
+            var pageOfCourses = courses
+                .OrderBy(c => c.Title)
+                .ThenBy(c => c.CourseId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize);
+
             var model = new CourseCatalogViewModel
             {
+                Filters = filters,
+                Courses = await CatalogQueries.ToCards(pageOfCourses).ToListAsync(),
                 TotalCourses = totalCourses,
                 Page = page,
                 TotalPages = totalPages
             };
-
-            model.Filters.Search = search;
-            model.Filters.Modality = modality;
-            model.Filters.CategoryId = categoryId;
-            model.Filters.Categories = await _dbContext.Categories
-                .OrderBy(c => c.Name)
-                .Select(c => new CategoryItem { CategoryId = c.CategoryId, Name = c.Name })
-                .ToListAsync();
-            model.Filters.Modalities = await publicCourses
-                .Select(c => c.Modality)
-                .Distinct()
-                .OrderBy(m => m)
-                .ToListAsync();
-
-            model.Courses = await courses
-                .OrderBy(c => c.Title)
-                .ThenBy(c => c.CourseId)
-                .Skip((page - 1) * PageSize)
-                .Take(PageSize)
-                .Select(c => new CourseCard
-                {
-                    CourseId = c.CourseId,
-                    Title = c.Title,
-                    CategoryId = c.CategoryId,
-                    CategoryName = c.Category.Name,
-                    InstituteName = c.Institute.Name,
-                    DurationHours = c.DurationHours,
-                    Modality = c.Modality
-                })
-                .ToListAsync();
 
             return View(model);
         }
@@ -88,8 +69,8 @@ namespace TecnoEdu.Controllers
         // GET: Courses/Details/5
         public async Task<IActionResult> Details(int id)
         {
-            var model = await _dbContext.Courses
-                .Where(c => c.CourseId == id && c.IsActive && c.Institute.VerificationStatus == "Approved")
+            var model = await CatalogQueries.PublicCourses(_dbContext)
+                .Where(c => c.CourseId == id)
                 .Select(c => new CourseDetailsViewModel
                 {
                     CourseId = c.CourseId,
@@ -105,8 +86,9 @@ namespace TecnoEdu.Controllers
                     InstituteCity = c.Institute.City,
                     InstitutePhone = c.Institute.Phone,
                     InstituteEmail = c.Institute.ContactEmail,
+                    // Open offers only. Free seats = capacity minus confirmed reservations.
                     Offers = c.Offerings
-                        .Where(o => o.Status == "Open")
+                        .Where(o => o.Status == CatalogQueries.OpenOffering)
                         .OrderBy(o => o.StartDate)
                         .Select(o => new OfferSummary
                         {
@@ -116,7 +98,8 @@ namespace TecnoEdu.Controllers
                             Schedule = o.ScheduleDescription,
                             Price = o.Price,
                             Currency = o.Currency,
-                            AvailableSeats = o.TotalCapacity - o.Reservations.Count(r => r.Status == "Confirmed")
+                            AvailableSeats = o.TotalCapacity
+                                - o.Reservations.Count(r => r.Status == CatalogQueries.ConfirmedReservation)
                         })
                         .ToList()
                 })

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers
 {
@@ -16,39 +17,17 @@ namespace TecnoEdu.Controllers
             _dbContext = dbContext;
         }
 
+        // GET: /
         public async Task<IActionResult> Index()
         {
-            // Only active courses from approved institutes are public.
-            var publicCourses = _dbContext.Courses
-                .Where(c => c.IsActive && c.Institute.VerificationStatus == "Approved");
-
             var model = new HomeViewModel();
+            model.Filters = await CatalogQueries.LoadFiltersAsync(_dbContext);
 
-            model.Filters.Categories = await _dbContext.Categories
-                .OrderBy(c => c.Name)
-                .Select(c => new CategoryItem { CategoryId = c.CategoryId, Name = c.Name })
-                .ToListAsync();
-
-            model.Filters.Modalities = await publicCourses
-                .Select(c => c.Modality)
-                .Distinct()
-                .OrderBy(m => m)
-                .ToListAsync();
-
-            model.LatestCourses = await publicCourses
+            // The 6 most recently added courses.
+            var latestCourses = CatalogQueries.PublicCourses(_dbContext)
                 .OrderByDescending(c => c.CourseId)
-                .Take(6)
-                .Select(c => new CourseCard
-                {
-                    CourseId = c.CourseId,
-                    Title = c.Title,
-                    CategoryId = c.CategoryId,
-                    CategoryName = c.Category.Name,
-                    InstituteName = c.Institute.Name,
-                    DurationHours = c.DurationHours,
-                    Modality = c.Modality
-                })
-                .ToListAsync();
+                .Take(6);
+            model.LatestCourses = await CatalogQueries.ToCards(latestCourses).ToListAsync();
 
             return View(model);
         }

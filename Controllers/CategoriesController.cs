@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers
 {
@@ -24,8 +25,9 @@ namespace TecnoEdu.Controllers
                     CategoryId = c.CategoryId,
                     Name = c.Name,
                     Description = c.Description,
+                    // Only courses that visitors can actually see are counted.
                     CourseCount = c.Courses.Count(course => course.IsActive
-                        && course.Institute.VerificationStatus == "Approved")
+                        && course.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute)
                 })
                 .ToListAsync();
 
