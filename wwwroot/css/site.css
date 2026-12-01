@@ -320,6 +320,15 @@ body {
   border-radius: .4rem;
 }
 
+/* The category tag on the course page links to that area. */
+a.course-tag {
+  text-decoration: none;
+}
+
+a.course-tag:hover {
+  text-decoration: underline;
+}
+
 .course-title {
   margin: .75rem 0 .2rem;
   font-size: 1.1rem;

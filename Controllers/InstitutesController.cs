@@ -28,7 +28,8 @@ namespace TecnoEdu.Controllers
 
             // Cities for the drop-down list.
             model.Cities = await approved
-                .Select(i => i.City)
+                .Select(i => i.City.Trim())
+                .Where(name => name != "")
                 .Distinct()
                 .OrderBy(name => name)
                 .ToListAsync();
@@ -40,11 +41,12 @@ namespace TecnoEdu.Controllers
             }
             if (model.City != "")
             {
-                institutes = institutes.Where(i => i.City == model.City);
+                institutes = institutes.Where(i => i.City.Trim() == model.City);
             }
 
             model.Institutes = await institutes
                 .OrderBy(i => i.Name)
+                .ThenBy(i => i.InstituteId)
                 .Select(i => new InstituteCard
                 {
                     InstituteId = i.InstituteId,
