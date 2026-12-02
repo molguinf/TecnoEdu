@@ -9,4 +9,10 @@ public interface ISeatAvailabilityService
         CancellationToken ct = default);
     Task<ReservationResult> CancelAsync(int reservationId, string userId,
         CancellationToken ct = default);
+
+    Task<ReservationResult> ApproveAsync(int reservationId, string ownerUserId,
+        CancellationToken ct = default);
+
+    Task<ReservationResult> RejectAsync(int reservationId, string ownerUserId,
+        CancellationToken ct = default);
 }
