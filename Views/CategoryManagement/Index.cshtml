@@ -1,0 +1,62 @@
+@model IReadOnlyList<TecnoEdu.Models.ViewModels.CategoryItem>
+@{
+    ViewData["Title"] = "Manage categories";
+}
+
+<div class="py-4">
+    <h1>Manage categories</h1>
+    <p class="text-muted">
+        Shared course categories - administrator access only.
+    </p>
+
+    <a asp-action="Create" class="btn btn-primary mb-3">
+        Create category
+    </a>
+
+    @if (TempData["CategoryFeedback"] is string message)
+    {
+        <div class="alert alert-warning">@message</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Courses</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Name</td>
+                    <td>@item.Description</td>
+                    <td>@item.CourseCount</td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Edit"
+                               asp-route-id="@item.CategoryId"
+                               class="btn btn-sm btn-outline-primary">
+                                Edit
+                            </a>
+                            <form asp-action="Delete"
+                                  asp-route-id="@item.CategoryId"
+                                  method="post"
+                                  onsubmit="return confirm('Delete this category?');">
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger"
+                                        disabled="@(item.CourseCount > 0)">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
