@@ -29,7 +29,7 @@ namespace TecnoEdu.Controllers
             }
 
             var result = await _seatService.ReserveAsync(request.OfferId, userId);
-            var response = new { success = result.Success, message = result.InquiryMessage, reservationId = result.ReservationId };
+            var response = new { success = result.Success, message = result.Message, reservationId = result.ReservationId };
             return result.Success ? Ok(response) : Conflict(response);
         }
 
@@ -43,7 +43,7 @@ namespace TecnoEdu.Controllers
             }
 
             var result = await _seatService.CancelAsync(reservationId, userId);
-            var response = new { success = result.Success, message = result.InquiryMessage, reservationId = result.ReservationId };
+            var response = new { success = result.Success, message = result.Message, reservationId = result.ReservationId };
             return result.Success ? Ok(response) : Conflict(response);
         }
     }

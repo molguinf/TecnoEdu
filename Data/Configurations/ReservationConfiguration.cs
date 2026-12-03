@@ -20,7 +20,6 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .OnDelete(DeleteBehavior.Restrict);
         builder.Property(r => r.UserId).HasMaxLength(450).IsRequired();
         builder.Property(r => r.Status).HasMaxLength(20).IsRequired();
-        builder.Property(r => r.Notes).HasMaxLength(500);
         builder.Property(r => r.RequestedAt).HasColumnType("datetime2");
         // One active reservation (Pending or Confirmed) per user and offering.
         builder.HasIndex(r => new { r.OfferingId, r.UserId })

@@ -1,6 +1,6 @@
 namespace TecnoEdu.Services;
 
-public record ReservationResult(bool Success, string InquiryMessage, int? ReservationId = null);
+public record ReservationResult(bool Success, string Message, int? ReservationId = null);
 
 public interface ISeatAvailabilityService
 {

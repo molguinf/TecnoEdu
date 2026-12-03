@@ -10,6 +10,30 @@ namespace TecnoEdu.Services
     public static class CatalogQueries
     {
         public const string ApprovedInstitute = "Approved";
+        public const string PublishingRequiresApproval = "Your institute must be approved before you can publish courses or course sessions.";
+
+        public static IQueryable<Institute> OwnedApprovedInstitutes(TecnoEduDbContext db, string? userId)
+        {
+            return ApprovedInstitutes(db).Where(i => i.InstituteUsers.Any(u =>
+                u.UserId == userId && u.IsActive && u.InternalRole == "Owner"));
+        }
+
+        public static string ModalityLabel(string value) => value.Trim().ToLowerInvariant() switch
+        {
+            "presencial" or "in-person" => "In-person",
+            "virtual" or "online" => "Online",
+            "hibrida" or "híbrida" or "semipresencial" or "hybrid" => "Hybrid",
+            _ => value
+        };
+
+        public static string? SafeWebUrl(string? value)
+        {
+            return Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                && !string.IsNullOrEmpty(uri.Host)
+                ? uri.AbsoluteUri : null;
+        }
+
         public const string OpenOffering = "Open";
         public const string ConfirmedReservation = "Confirmed";
 

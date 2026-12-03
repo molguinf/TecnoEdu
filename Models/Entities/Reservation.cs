@@ -21,8 +21,10 @@ public class Reservation
     [StringLength(20)]
     public string Status { get; set; } = "Pending";
 
-    [StringLength(500)]
-    public string? Notes { get; set; }
+    [StringLength(20)]
+    public string? DecisionStatus { get; set; }
+
+    public DateTime? DecidedAt { get; set; }
 
     public CourseOffering CourseOffering { get; set; } = null!;
     public ApplicationUser User { get; set; } = null!;

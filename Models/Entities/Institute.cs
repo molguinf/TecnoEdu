@@ -29,13 +29,17 @@ public class Institute
     [StringLength(250)]
     public string? Website { get; set; }
 
-    [StringLength(500)]
-    public string? LogoUrl { get; set; }
-
     [Required, StringLength(20)]
     public string VerificationStatus { get; set; } = "Pending";
 
+    public DateTime? VerifiedAt { get; set; }
+
+    [StringLength(450)]
+    public string? VerifiedByUserId { get; set; }
+
+    [StringLength(500)]
+    public string? VerificationReason { get; set; }
+
     public ICollection<InstituteUser> InstituteUsers { get; set; } = new List<InstituteUser>();
     public ICollection<Course> Courses { get; set; } = new List<Course>();
-    public ICollection<Inquiry> Inquiries { get; set; } = new List<Inquiry>();
 }

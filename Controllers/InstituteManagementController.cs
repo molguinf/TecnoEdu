@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.Entities;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers;
 
@@ -57,6 +58,8 @@ public class InstituteManagementController : Controller
             City = institute.City,
             Address = institute.Address,
             Email = institute.ContactEmail,
+            Website = institute.Website,
+            VerificationStatus = institute.VerificationStatus,
             Phone = institute.Phone
         };
     }
@@ -70,7 +73,14 @@ public class InstituteManagementController : Controller
         institute.City = form.City.Trim();
         institute.Address = form.Address.Trim();
         institute.ContactEmail = form.Email.Trim();
+        institute.Website = string.IsNullOrWhiteSpace(form.Website) ? null : form.Website.Trim();
         institute.Phone = form.Phone.Trim();
+    }
+
+    private void ValidateWebsite(InstituteProfileForm form)
+    {
+        if (!string.IsNullOrWhiteSpace(form.Website) && CatalogQueries.SafeWebUrl(form.Website) is null)
+            ModelState.AddModelError(nameof(form.Website), "Enter a full website address starting with http:// or https://.");
     }
 
     // GET: /InstituteManagement
@@ -120,6 +130,7 @@ public class InstituteManagementController : Controller
     public async Task<IActionResult> Create(
         InstituteProfileForm form)
     {
+        ValidateWebsite(form);
         if (!ModelState.IsValid)
         {
             FillDepartments(form);
@@ -198,6 +209,7 @@ public class InstituteManagementController : Controller
         if (!await IsOwnerAsync(id))
             return Forbid();
 
+        ValidateWebsite(form);
         if (!ModelState.IsValid)
         {
             FillDepartments(form);
@@ -249,14 +261,11 @@ public class InstituteManagementController : Controller
         var hasCourses = await _db.Courses
             .AnyAsync(c => c.InstituteId == id);
 
-        var hasInquiries = await _db.Inquiries
-            .AnyAsync(q => q.InstituteId == id);
-
-        if (hasCourses || hasInquiries)
+        if (hasCourses)
         {
             ModelState.AddModelError(
                 "",
-                "Cannot delete an institute with related courses or inquiries.");
+                "Cannot delete an institute with related courses.");
 
             return View("Delete", ToForm(institute));
         }

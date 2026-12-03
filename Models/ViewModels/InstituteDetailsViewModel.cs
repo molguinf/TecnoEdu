@@ -10,7 +10,6 @@ namespace TecnoEdu.Models.ViewModels
         public string Phone { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? Website { get; set; }
-        public string? LogoUrl { get; set; }
         public List<CourseCard> Courses { get; set; } = new List<CourseCard>();
     }
 }

@@ -14,7 +14,8 @@ public class SeatAvailabilityService : ISeatAvailabilityService
     public async Task<int?> GetAvailableSeatsAsync(int offeringId, CancellationToken ct = default)
     {
         var offering = await _db.CourseOfferings.AsNoTracking()
-            .Where(o => o.OfferingId == offeringId)
+            .Where(o => o.OfferingId == offeringId && o.Course.IsActive
+                && o.Course.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute)
             .Select(o => new { o.TotalCapacity, o.Status })
             .SingleOrDefaultAsync(ct);
 
@@ -37,7 +38,8 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             return new(false, "The offering is busy. Please try again.");
 
         var offering = await _db.CourseOfferings.AsNoTracking()
-            .Where(o => o.OfferingId == offeringId)
+            .Where(o => o.OfferingId == offeringId && o.Course.IsActive
+                && o.Course.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute)
             .Select(o => new { o.OfferingId, o.TotalCapacity, o.Status })
             .SingleOrDefaultAsync(ct);
 
@@ -179,6 +181,8 @@ public class SeatAvailabilityService : ISeatAvailabilityService
         }
 
         reservation.Status = approve ? "Confirmed" : "Rejected";
+        reservation.DecisionStatus = reservation.Status;
+        reservation.DecidedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

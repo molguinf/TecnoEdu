@@ -348,81 +348,6 @@ namespace TecnoEdu.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("TecnoEdu.Models.Entities.Inquiry", b =>
-                {
-                    b.Property<int>("InquiryId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InquiryId"));
-
-                    b.Property<int?>("CourseId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("InstituteId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("InquiryId");
-
-                    b.HasIndex("CourseId");
-
-                    b.HasIndex("InstituteId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Inquiries", (string)null);
-                });
-
-            modelBuilder.Entity("TecnoEdu.Models.Entities.InquiryMessage", b =>
-                {
-                    b.Property<int>("MessageId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MessageId"));
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("InquiryId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SenderUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("SentAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("MessageId");
-
-                    b.HasIndex("SenderUserId");
-
-                    b.HasIndex("InquiryId", "SentAt");
-
-                    b.ToTable("InquiryMessages", (string)null);
-                });
-
             modelBuilder.Entity("TecnoEdu.Models.Entities.Institute", b =>
                 {
                     b.Property<int>("InstituteId")
@@ -450,10 +375,6 @@ namespace TecnoEdu.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("LogoUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(180)
@@ -464,10 +385,21 @@ namespace TecnoEdu.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("VerificationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("VerificationStatus")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerifiedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Website")
                         .HasMaxLength(250)
@@ -522,9 +454,12 @@ namespace TecnoEdu.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReservationId"));
 
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecisionStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("OfferingId")
                         .HasColumnType("int");
@@ -634,51 +569,6 @@ namespace TecnoEdu.Data.Migrations
                     b.Navigation("Course");
                 });
 
-            modelBuilder.Entity("TecnoEdu.Models.Entities.Inquiry", b =>
-                {
-                    b.HasOne("TecnoEdu.Models.Entities.Course", "Course")
-                        .WithMany("Inquiries")
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("TecnoEdu.Models.Entities.Institute", "Institute")
-                        .WithMany("Inquiries")
-                        .HasForeignKey("InstituteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("TecnoEdu.Models.Entities.ApplicationUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Course");
-
-                    b.Navigation("Institute");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("TecnoEdu.Models.Entities.InquiryMessage", b =>
-                {
-                    b.HasOne("TecnoEdu.Models.Entities.Inquiry", "Inquiry")
-                        .WithMany("Messages")
-                        .HasForeignKey("InquiryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("TecnoEdu.Models.Entities.ApplicationUser", "Sender")
-                        .WithMany()
-                        .HasForeignKey("SenderUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Inquiry");
-
-                    b.Navigation("Sender");
-                });
-
             modelBuilder.Entity("TecnoEdu.Models.Entities.InstituteUser", b =>
                 {
                     b.HasOne("TecnoEdu.Models.Entities.Institute", "Institute")
@@ -724,8 +614,6 @@ namespace TecnoEdu.Data.Migrations
 
             modelBuilder.Entity("TecnoEdu.Models.Entities.Course", b =>
                 {
-                    b.Navigation("Inquiries");
-
                     b.Navigation("Offerings");
                 });
 
@@ -734,16 +622,9 @@ namespace TecnoEdu.Data.Migrations
                     b.Navigation("Reservations");
                 });
 
-            modelBuilder.Entity("TecnoEdu.Models.Entities.Inquiry", b =>
-                {
-                    b.Navigation("Messages");
-                });
-
             modelBuilder.Entity("TecnoEdu.Models.Entities.Institute", b =>
                 {
                     b.Navigation("Courses");
-
-                    b.Navigation("Inquiries");
 
                     b.Navigation("InstituteUsers");
                 });

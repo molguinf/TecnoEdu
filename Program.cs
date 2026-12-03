@@ -34,6 +34,12 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddScoped<ISeatAvailabilityService, SeatAvailabilityService>();
+builder.Services.AddScoped<AdminReportService>();
+builder.Services.AddScoped<AdminReportPreviewService>();
+
+// Administrative lockout revokes existing sessions immediately.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.Zero);
 
 var app = builder.Build();
 
@@ -43,6 +49,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseRequestLocalization("en-US");
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();

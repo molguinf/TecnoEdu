@@ -76,7 +76,7 @@ public class InstituteReservationsController : Controller
 
         var result = await _service.ApproveAsync(id, userId);
 
-        TempData["ReservationFeedback"] = result.InquiryMessage;
+        TempData["ReservationFeedback"] = result.Message;
 
         return RedirectToAction(nameof(Index));
     }
@@ -92,7 +92,7 @@ public class InstituteReservationsController : Controller
 
         var result = await _service.RejectAsync(id, userId);
 
-        TempData["ReservationFeedback"] = result.InquiryMessage;
+        TempData["ReservationFeedback"] = result.Message;
 
         return RedirectToAction(nameof(Index));
     }

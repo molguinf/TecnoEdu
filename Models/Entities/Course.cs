@@ -34,5 +34,4 @@ public class Course
     public Institute Institute { get; set; } = null!;
     public Category Category { get; set; } = null!;
     public ICollection<CourseOffering> Offerings { get; set; } = new List<CourseOffering>();
-    public ICollection<Inquiry> Inquiries { get; set; } = new List<Inquiry>();
 }

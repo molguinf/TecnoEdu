@@ -40,6 +40,7 @@ public class OfferingManagementController : Controller
     private async Task FillCoursesAsync()
     {
         ViewBag.Courses = await OwnedCourses()
+            .Where(c => c.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute)
             .AsNoTracking()
             .Where(c => c.IsActive)
             .OrderBy(c => c.Title)
@@ -51,8 +52,11 @@ public class OfferingManagementController : Controller
             .ToListAsync();
     }
 
-    private void ValidateDates(OfferingManagementForm form)
+    private void ValidateSession(OfferingManagementForm form)
     {
+        if (decimal.Round(form.Price, 2) != form.Price)
+            ModelState.AddModelError(nameof(form.Price), "Price must have at most two decimal places.");
+
         if (form.StartDate == default)
         {
             ModelState.AddModelError(
@@ -82,8 +86,18 @@ public class OfferingManagementController : Controller
         offering.Status = form.IsOpen ? "Open" : "Closed";
     }
 
+    private IQueryable<Institute> ApprovedInstitutes() =>
+        CatalogQueries.OwnedApprovedInstitutes(_db, CurrentUserId);
+
+    private IActionResult PublicationBlocked()
+    {
+        TempData["OfferingFeedback"] = CatalogQueries.PublishingRequiresApproval;
+        return RedirectToAction(nameof(Index));
+    }
+
     public async Task<IActionResult> Index(int? courseId)
     {
+        ViewBag.CanPublish = await ApprovedInstitutes().AnyAsync(i => courseId == null || i.Courses.Any(c => c.CourseId == courseId));
         if (courseId.HasValue &&
             !await OwnedCourses().AnyAsync(
                 c => c.CourseId == courseId.Value))
@@ -114,7 +128,8 @@ public class OfferingManagementController : Controller
                     r => r.Status == "Confirmed"),
                 PendingCount = o.Reservations.Count(
                     r => r.Status == "Pending"),
-                Status = o.Status
+                Status = o.Status,
+                CanPublish = o.Course.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute
             })
             .ToListAsync();
 
@@ -126,6 +141,9 @@ public class OfferingManagementController : Controller
     [HttpGet]
     public async Task<IActionResult> Create(int? courseId)
     {
+        if (!await ApprovedInstitutes().AnyAsync(i => courseId == null || i.Courses.Any(c => c.CourseId == courseId)))
+            return PublicationBlocked();
+
         var form = new OfferingManagementForm();
 
         if (courseId.HasValue &&
@@ -143,10 +161,14 @@ public class OfferingManagementController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(OfferingManagementForm form)
     {
-        ValidateDates(form);
+        if (!await ApprovedInstitutes().AnyAsync())
+            return PublicationBlocked();
+
+        ValidateSession(form);
 
         if (!await OwnedCourses().AnyAsync(c =>
-            c.CourseId == form.CourseId && c.IsActive))
+            c.CourseId == form.CourseId && c.IsActive &&
+            c.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute))
         {
             ModelState.AddModelError(
                 nameof(form.CourseId),
@@ -169,13 +191,17 @@ public class OfferingManagementController : Controller
         _db.CourseOfferings.Add(offering);
         await _db.SaveChangesAsync();
 
-        TempData["OfferingFeedback"] = "Offering created successfully.";
-        return RedirectToAction(nameof(Index));
+        TempData["OfferingFeedback"] = "Course session created successfully.";
+        return RedirectToAction(nameof(Index), new { courseId = form.CourseId });
     }
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
+        if (await OwnedOfferings().AnyAsync(o => o.OfferingId == id
+            && o.Course.Institute.VerificationStatus != CatalogQueries.ApprovedInstitute))
+            return PublicationBlocked();
+
         var offering = await OwnedOfferings()
             .AsNoTracking()
             .Where(o => o.OfferingId == id)
@@ -204,6 +230,10 @@ public class OfferingManagementController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(OfferingManagementForm form)
     {
+        if (await OwnedOfferings().AnyAsync(o => o.OfferingId == form.OfferingId
+            && o.Course.Institute.VerificationStatus != CatalogQueries.ApprovedInstitute))
+            return PublicationBlocked();
+
         var owned = await OwnedOfferings()
             .AsNoTracking()
             .Where(o => o.OfferingId == form.OfferingId)
@@ -221,7 +251,7 @@ public class OfferingManagementController : Controller
         form.CourseTitle = owned.CourseTitle;
         ModelState.Remove(nameof(form.CourseId));
 
-        ValidateDates(form);
+        ValidateSession(form);
 
         if (!ModelState.IsValid)
             return View("Form", form);
@@ -256,14 +286,18 @@ public class OfferingManagementController : Controller
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        TempData["OfferingFeedback"] = "Offering updated successfully.";
-        return RedirectToAction(nameof(Index));
+        TempData["OfferingFeedback"] = "Course session updated successfully.";
+        return RedirectToAction(nameof(Index), new { courseId = form.CourseId });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Toggle(int id)
     {
+        if (await OwnedOfferings().AnyAsync(o => o.OfferingId == id && o.Status != "Open"
+            && o.Course.Institute.VerificationStatus != CatalogQueries.ApprovedInstitute))
+            return PublicationBlocked();
+
         if (!await OwnedOfferings().AnyAsync(o => o.OfferingId == id))
             return NotFound();
 
@@ -285,7 +319,7 @@ public class OfferingManagementController : Controller
         await tx.CommitAsync();
 
         TempData["OfferingFeedback"] =
-            offering.Status == "Open" ? "Offering opened." : "Offering closed.";
+            offering.Status == "Open" ? "Course session opened." : "Course session closed.";
 
         return RedirectToAction(nameof(Index));
     }
@@ -322,7 +356,7 @@ public class OfferingManagementController : Controller
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
 
-            TempData["OfferingFeedback"] = "Offering deleted.";
+            TempData["OfferingFeedback"] = "Course session deleted.";
         }
         catch (DbUpdateException)
         {

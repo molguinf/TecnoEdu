@@ -1,11 +1,13 @@
 @model IReadOnlyList<TecnoEdu.Models.ViewModels.OfferingManagementItem>
 @{
-    ViewData["Title"] = "Manage offerings";
+    var canPublish = ViewBag.CanPublish is true;
+    ViewData["Title"] = "Manage course sessions";
     int? courseId = ViewBag.CourseId as int?;
 }
 
 <div class="py-4">
-    <h1>Manage offerings</h1>
+    <h1>Manage course sessions</h1>
+    <partial name="_PublishingApproval" model="canPublish" />
     <p class="text-muted">
         Manage schedules, dates, prices and capacity.
     </p>
@@ -23,11 +25,18 @@
             My courses
         </a>
 
-        <a asp-action="Create"
+        @if (canPublish)
+        {
+            <a asp-action="Create"
            asp-route-courseId="@courseId"
            class="btn btn-primary">
-            Create offering
+            Create course session
         </a>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary mb-3" disabled>Create course session</button>
+        }
     </div>
 
     @if (TempData["OfferingFeedback"] is string feedback)
@@ -40,7 +49,7 @@
     @if (!Model.Any())
     {
         <div class="alert alert-secondary">
-            No offerings found.
+            No course sessions found.
         </div>
     }
     else
@@ -66,7 +75,7 @@
                         <td>
                             @item.CourseTitle
                             <div class="small text-muted">
-                                Offer #@item.OfferingId
+                                Session #@item.OfferingId
                             </div>
                         </td>
 
@@ -106,16 +115,23 @@
 
                         <td>
                             <div class="d-flex flex-wrap gap-2">
-                                <a asp-action="Edit"
+                                @if (item.CanPublish)
+                                {
+                                    <a asp-action="Edit"
                                    asp-route-id="@item.OfferingId"
                                    class="btn btn-sm btn-outline-primary">
                                     Edit
                                 </a>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary" disabled>Edit</button>
+                                }
 
                                 <form asp-action="Toggle"
                                       asp-route-id="@item.OfferingId"
                                       method="post">
-                                    <button type="submit"
+                                    <button type="submit" disabled="@(!item.CanPublish && item.Status != "Open")"
                                             class="btn btn-sm btn-outline-secondary">
                                         @(item.Status == "Open" ? "Close" : "Open")
                                     </button>
@@ -124,7 +140,7 @@
                                 <form asp-action="Delete"
                                       asp-route-id="@item.OfferingId"
                                       method="post"
-                                      onsubmit="return confirm('Delete this offering?');">
+                                      onsubmit="return confirm('Delete this course session?');">
                                     <button type="submit"
                                             class="btn btn-sm btn-outline-danger">
                                         Delete

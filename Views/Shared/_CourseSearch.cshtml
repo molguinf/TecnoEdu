@@ -8,13 +8,13 @@
     }
     <label for="search" class="visually-hidden">What would you like to study?</label>
     <input id="search" name="search" type="search" class="form-control search-input"
-           placeholder="What would you like to study?" value="@Model.Search" />
+           placeholder="Search courses" value="@Model.Search" />
     <label for="modality" class="visually-hidden">Modality</label>
     <select id="modality" name="modality" class="form-select search-select">
         <option value="">Any modality</option>
         @foreach (var item in Model.Modalities)
         {
-            <option value="@item" selected="@(item == Model.Modality)">@item</option>
+            <option value="@item" selected="@(item == Model.Modality)">@TecnoEdu.Services.CatalogQueries.ModalityLabel(item)</option>
         }
     </select>
     <button type="submit" class="btn btn-brand search-button">

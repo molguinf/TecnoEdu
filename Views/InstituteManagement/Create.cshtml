@@ -45,6 +45,12 @@
             </div>
 
             <div class="form-group mb-3">
+                <label asp-for="Website" class="control-label">Website (optional)</label>
+                <input asp-for="Website" type="url" class="form-control" placeholder="https://example.com" />
+                <span asp-validation-for="Website" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
                 <label asp-for="Phone" class="control-label"></label>
                 <input asp-for="Phone" class="form-control" />
                 <span asp-validation-for="Phone" class="text-danger"></span>

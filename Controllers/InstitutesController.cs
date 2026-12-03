@@ -85,23 +85,11 @@ namespace TecnoEdu.Controllers
                 City = institute.City,
                 Phone = institute.Phone,
                 Email = institute.ContactEmail,
-                // Only http/https links are shown, so a value like "javascript:..." can't run.
-                Website = SafeUrl(institute.Website),
-                LogoUrl = SafeUrl(institute.LogoUrl),
+                Website = CatalogQueries.SafeWebUrl(institute.Website),
                 Courses = await CatalogQueries.ToCards(courses).ToListAsync()
             };
 
             return View(model);
-        }
-
-        private static string? SafeUrl(string? url)
-        {
-            if (Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri)
-                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-            {
-                return uri.AbsoluteUri;
-            }
-            return null;
         }
     }
 }

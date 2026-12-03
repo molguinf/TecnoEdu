@@ -17,7 +17,7 @@
             <h1 class="page-title">@Model.Title</h1>
             <p class="hero-lead mb-0">
                 <a asp-controller="Institutes" asp-action="Details" asp-route-id="@Model.InstituteId">@Model.InstituteName</a>
-                · @(Model.DurationHours != null ? $"{Model.DurationHours} hours" : "Duration on request") · @Model.Modality
+                · @(Model.DurationHours != null ? $"{Model.DurationHours} hours" : "Duration on request") · @TecnoEdu.Services.CatalogQueries.ModalityLabel(Model.Modality)
             </p>
         </div>
     </section>
@@ -42,11 +42,11 @@
         </section>
 
         <section aria-labelledby="offers-title">
-            <h2 id="offers-title" class="section-title">Upcoming offers</h2>
+            <h2 id="offers-title" class="section-title">Upcoming sessions</h2>
             @if (Model.Offers.Count == 0)
             {
                 <div class="empty-state">
-                    <p class="mb-0">There are no open offers right now. Ask the institute about new dates.</p>
+                    <p class="mb-0">There are no open sessions right now. Ask the institute about new dates.</p>
                 </div>
             }
             else

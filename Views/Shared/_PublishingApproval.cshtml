@@ -1,0 +1,8 @@
+@model bool
+@if (!Model)
+{
+    <div class="alert alert-warning approval-notice" role="status">
+        <strong>Institute approval required.</strong>
+        An administrator must approve your institute before you can publish courses or course sessions.
+    </div>
+}

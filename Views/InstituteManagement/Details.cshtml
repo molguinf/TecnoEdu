@@ -1,4 +1,5 @@
 @model TecnoEdu.Models.ViewModels.InstituteProfileForm
+@{ var website = TecnoEdu.Services.CatalogQueries.SafeWebUrl(Model.Website); }
 
 @{
     ViewData["Title"] = "Details";
@@ -21,6 +22,11 @@
         <dd class="col-sm-10">@Html.DisplayFor(model => model.Email)</dd>
         <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Phone)</dt>
         <dd class="col-sm-10">@Html.DisplayFor(model => model.Phone)</dd>
+        @if (website is not null)
+        {
+            <dt class="col-sm-2">Website</dt>
+            <dd class="col-sm-10"><a href="@website" target="_blank" rel="noopener noreferrer">@website</a></dd>
+        }
     </dl>
 </div>
 

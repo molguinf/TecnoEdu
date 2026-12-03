@@ -11,15 +11,9 @@
                     <span aria-hidden="true">←</span> Back to institutes
                 </a>
             </nav>
-            <div class="d-flex align-items-center gap-3 mt-3">
-                @if (Model.LogoUrl != null)
-                {
-                    <img class="institute-logo" src="@Model.LogoUrl" alt="@Model.Name logo" loading="lazy" />
-                }
-                <div>
-                    <span class="course-tag">@Model.City</span>
-                    <h1 class="page-title mb-1">@Model.Name</h1>
-                </div>
+            <div class="mt-3">
+                <span class="course-tag">@Model.City</span>
+                <h1 class="page-title mb-1">@Model.Name</h1>
             </div>
             <p class="hero-lead mb-0">@Model.Address, @Model.City</p>
         </div>

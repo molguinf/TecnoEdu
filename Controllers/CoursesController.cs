@@ -85,7 +85,7 @@ namespace TecnoEdu.Controllers
                 return Challenge();
 
             var result = await _seatService.ReserveAsync(offerId, userId);
-            TempData["ReservationFeedback"] = result.InquiryMessage;
+            TempData["ReservationFeedback"] = result.Message;
             TempData["ReservationSuccess"] = result.Success;
             return RedirectToAction(nameof(Details), new { id });
         }

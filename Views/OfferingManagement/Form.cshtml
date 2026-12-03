@@ -1,7 +1,7 @@
 @model TecnoEdu.Models.ViewModels.OfferingManagementForm
 @{
     bool editing = Model.OfferingId > 0;
-    ViewData["Title"] = editing ? "Edit offering" : "Create offering";
+    ViewData["Title"] = editing ? "Edit course session" : "Create course session";
 }
 
 <div class="py-4">
@@ -39,13 +39,14 @@
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label asp-for="StartDate" class="form-label">Start date</label>
-                <input asp-for="StartDate" type="date" class="form-control" />
+                <input asp-for="StartDate" type="date" required class="form-control" />
                 <span asp-validation-for="StartDate" class="text-danger"></span>
             </div>
 
             <div class="col-md-6 mb-3">
                 <label asp-for="EndDate" class="form-label">End date</label>
-                <input asp-for="EndDate" type="date" class="form-control" />
+                <input asp-for="EndDate" type="date" class="form-control" aria-describedby="date-order-feedback" />
+                <div id="date-order-feedback" class="text-danger" aria-live="polite" hidden>End date cannot be before start date.</div>
                 <span asp-validation-for="EndDate" class="text-danger"></span>
             </div>
         </div>
@@ -85,11 +86,12 @@
             <label asp-for="IsOpen" class="form-check-label">Open for reservations</label>
         </div>
 
-        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Create offering")</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Create course session")</button>
+        <a asp-action="Index" asp-route-courseId="@(Model.CourseId > 0 ? Model.CourseId : (int?)null)" class="btn btn-outline-secondary">Back to sessions</a>
     </form>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/session-dates.js" asp-append-version="true"></script>
 }

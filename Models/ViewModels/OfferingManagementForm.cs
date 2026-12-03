@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace TecnoEdu.Models.ViewModels;
 
@@ -11,7 +12,7 @@ public class OfferingManagementForm
 
     public string CourseTitle { get; set; } = "";
 
-    [Required]
+    [BindRequired]
     [DataType(DataType.Date)]
     public DateTime StartDate { get; set; } = DateTime.Today.AddDays(1);
 
@@ -25,7 +26,7 @@ public class OfferingManagementForm
     public decimal Price { get; set; }
 
     [Required]
-    [RegularExpression("^[A-Z]{3}$")]
+    [RegularExpression("^(BOB|USD)$", ErrorMessage = "Select BOB or USD.")]
     public string Currency { get; set; } = "BOB";
 
     [Range(1, int.MaxValue)]
@@ -37,6 +38,7 @@ public class OfferingManagementForm
 
 public class OfferingManagementItem
 {
+    public bool CanPublish { get; set; }
     public int OfferingId { get; set; }
     public int CourseId { get; set; }
     public string CourseTitle { get; set; } = "";

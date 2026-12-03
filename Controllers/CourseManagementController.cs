@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.Entities;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers;
 
@@ -28,16 +29,6 @@ public class CourseManagementController : Controller
             x.UserId == UserId && x.IsActive && x.InternalRole == "Owner"));
     }
 
-    private Task<int?> OwnedInstituteIdAsync()
-    {
-        return _db.InstituteUsers.AsNoTracking()
-            .Where(x => x.UserId == UserId &&
-                        x.IsActive &&
-                        x.InternalRole == "Owner")
-            .Select(x => (int?)x.InstituteId)
-            .FirstOrDefaultAsync();
-    }
-
     private Task<Course?> OwnedCourseAsync(int id)
     {
         return OwnedCourses().FirstOrDefaultAsync(c => c.CourseId == id);
@@ -58,7 +49,8 @@ public class CourseManagementController : Controller
         ViewBag.Modalities = new SelectList(modalities
             .Append(form.Modality)
             .Where(value => !string.IsNullOrWhiteSpace(value))
-            .Distinct());
+            .Distinct().Select(value => new SelectListItem(CatalogQueries.ModalityLabel(value), value)),
+            "Value", "Text");
     }
 
     private static void Apply(Course course, CourseManagementForm form)
@@ -72,8 +64,18 @@ public class CourseManagementController : Controller
         course.IsActive = form.IsActive;
     }
 
+    private IQueryable<Institute> ApprovedInstitutes() =>
+        CatalogQueries.OwnedApprovedInstitutes(_db, UserId);
+
+    private IActionResult PublicationBlocked()
+    {
+        TempData["CourseFeedback"] = CatalogQueries.PublishingRequiresApproval;
+        return RedirectToAction(nameof(Index));
+    }
+
     public async Task<IActionResult> Index()
     {
+        ViewBag.CanPublish = await ApprovedInstitutes().AnyAsync();
         var courses = await OwnedCourses().AsNoTracking()
             .OrderBy(c => c.Title)
             .Select(c => new CourseManagementItem
@@ -83,6 +85,7 @@ public class CourseManagementController : Controller
                 InstituteName = c.Institute.Name,
                 CategoryName = c.Category.Name,
                 Modality = c.Modality,
+                CanPublish = c.Institute.VerificationStatus == CatalogQueries.ApprovedInstitute,
                 IsActive = c.IsActive,
                 OfferingCount = c.Offerings.Count()
             })
@@ -94,8 +97,8 @@ public class CourseManagementController : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        if (await OwnedInstituteIdAsync() is null)
-            return RedirectToAction("Index", "InstituteManagement");
+        if (!await ApprovedInstitutes().AnyAsync())
+            return PublicationBlocked();
 
         var form = new CourseManagementForm();
         await FillFormOptionsAsync(form);
@@ -106,10 +109,11 @@ public class CourseManagementController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CourseManagementForm form)
     {
-        var instituteId = await OwnedInstituteIdAsync();
+        var instituteId = await ApprovedInstitutes().Select(i => (int?)i.InstituteId)
+            .FirstOrDefaultAsync();
 
         if (instituteId is null)
-            return Forbid();
+            return PublicationBlocked();
 
         if (!await _db.Categories.AnyAsync(c =>
             c.CategoryId == form.CategoryId))
@@ -144,6 +148,8 @@ public class CourseManagementController : Controller
         var course = await OwnedCourseAsync(id);
         if (course is null)
             return NotFound();
+        if (!await ApprovedInstitutes().AnyAsync(i => i.InstituteId == course.InstituteId))
+            return PublicationBlocked();
 
         var form = new CourseManagementForm
         {
@@ -168,6 +174,8 @@ public class CourseManagementController : Controller
         var course = await OwnedCourseAsync(form.CourseId);
         if (course is null)
             return NotFound();
+        if (!await ApprovedInstitutes().AnyAsync(i => i.InstituteId == course.InstituteId))
+            return PublicationBlocked();
 
         if (!await _db.Categories.AnyAsync(c =>
             c.CategoryId == form.CategoryId))
@@ -196,6 +204,8 @@ public class CourseManagementController : Controller
         var course = await OwnedCourseAsync(id);
         if (course is null)
             return NotFound();
+        if (!course.IsActive && !await ApprovedInstitutes().AnyAsync(i => i.InstituteId == course.InstituteId))
+            return PublicationBlocked();
 
         course.IsActive = !course.IsActive;
         await _db.SaveChangesAsync();
@@ -217,10 +227,7 @@ public class CourseManagementController : Controller
         var hasOfferings = await _db.CourseOfferings
             .AnyAsync(o => o.CourseId == id);
 
-        var hasInquiries = await _db.Inquiries
-            .AnyAsync(q => q.CourseId == id);
-
-        if (hasOfferings || hasInquiries)
+        if (hasOfferings)
         {
             TempData["CourseFeedback"] =
                 "This course has related data. Deactivate it instead.";

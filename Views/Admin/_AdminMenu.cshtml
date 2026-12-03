@@ -1,0 +1,11 @@
+<nav class="admin-menu d-flex flex-wrap gap-3 mb-4" aria-label="Administration">
+    <a asp-action="Index">Dashboard</a>
+    <a asp-action="Institutes">Pending institutes</a>
+    <a asp-action="Accounts">Users</a>
+    <a asp-action="Reports">Reports</a>
+    <a asp-controller="CategoryManagement" asp-action="Index">Categories</a>
+</nav>
+@if (TempData["AdminFeedback"] is string feedback)
+{
+    <div class="alert alert-info" role="status">@feedback</div>
+}

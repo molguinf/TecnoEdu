@@ -16,8 +16,6 @@ public class TecnoEduDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<CourseOffering> CourseOfferings => Set<CourseOffering>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
-    public DbSet<Inquiry> Inquiries => Set<Inquiry>();
-    public DbSet<InquiryMessage> Messages => Set<InquiryMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

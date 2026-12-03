@@ -1,9 +1,11 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace TecnoEdu.Models.ViewModels;
 
 public class InstituteProfileForm
 {
+    public string VerificationStatus { get; set; } = "Pending";
+
     public int Id { get; set; }
 
     [Required]
@@ -27,6 +29,10 @@ public class InstituteProfileForm
     [EmailAddress]
     [StringLength(150)]
     public string Email { get; set; } = "";
+
+    [StringLength(250)]
+    [DataType(DataType.Url)]
+    public string? Website { get; set; }
 
     [Required]
     [Phone]

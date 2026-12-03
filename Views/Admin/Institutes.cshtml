@@ -1,0 +1,25 @@
+@model IReadOnlyList<TecnoEdu.Models.Entities.Institute>
+@{ ViewData["Title"] = "Pending institutes"; }
+<h1 class="mt-4">Pending institutes</h1>
+<partial name="_AdminMenu" />
+@if (Model.Count == 0)
+{
+    <p>No institutes are awaiting review.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Name</th><th>City</th><th>Email</th><th>Review</th></tr></thead>
+            <tbody>
+            @foreach (var institute in Model)
+            {
+                <tr>
+                    <td>@institute.Name</td><td>@institute.City</td><td>@institute.ContactEmail</td>
+                    <td><a asp-action="Review" asp-route-id="@institute.InstituteId">View details</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

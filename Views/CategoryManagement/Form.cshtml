@@ -6,7 +6,7 @@
 
 <div class="py-4">
     <h1>@ViewData["Title"]</h1>
-    <form asp-action="@(editing ? "Edit" : "Create")" method="post" class="col-lg-6">
+    <form asp-action="@(editing ? "Edit" : "Create")" method="post" class="col-lg-7">
         <div asp-validation-summary="All" class="text-danger"></div>
         <input asp-for="CategoryId" type="hidden" />
 
@@ -22,7 +22,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Create category")</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to categories</a>
     </form>
 </div>
 

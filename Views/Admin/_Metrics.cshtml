@@ -1,0 +1,7 @@
+@model TecnoEdu.Models.ViewModels.AdminReport
+<dl class="metric-grid">
+    @foreach (var metric in Model.Metrics)
+    {
+        <div><dt>@metric.Name</dt><dd>@metric.Count</dd></div>
+    }
+</dl>

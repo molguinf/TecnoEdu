@@ -2,15 +2,19 @@
 
 @{
     ViewData["Title"] = "My institute";
+    var canPublish = Model.Any(i => i.VerificationStatus == "Approved");
 }
 
-<h1>My institute</h1>
+<header class="workspace-heading"><h1>My institute</h1></header>
+<partial name="_PublishingApproval" model="canPublish" />
 
+@if (canPublish)
+{
 <p>
     <a asp-controller="OfferingManagement"
        asp-action="Index"
        class="btn btn-outline-primary">
-        Manage offerings
+        Manage course sessions
     </a>
 </p>
 
@@ -21,6 +25,14 @@
         Manage courses
     </a>
 </p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-primary" disabled>Manage course sessions</button>
+        <button type="button" class="btn btn-primary" disabled>Manage courses</button>
+    </div>
+}
 
 <p>
     <a asp-controller="InstituteReservations"
@@ -36,14 +48,16 @@
     <p><a asp-action="Create">Create New</a></p>
 }
 
-<table class="table">
+<div class="table-responsive">
+<table class="table align-middle">
     <thead>
         <tr>
             <th>@Html.DisplayNameFor(model => model.Name)</th>
             <th>@Html.DisplayNameFor(model => model.City)</th>
             <th>@Html.DisplayNameFor(model => model.Email)</th>
             <th>@Html.DisplayNameFor(model => model.Phone)</th>
-            <th></th>
+            <th>Verification</th>
+            <th>Actions</th>
         </tr>
     </thead>
     <tbody>
@@ -54,6 +68,7 @@
                 <td>@Html.DisplayFor(model => item.City)</td>
                 <td>@Html.DisplayFor(model => item.Email)</td>
                 <td>@Html.DisplayFor(model => item.Phone)</td>
+                <td><span class="badge @(item.VerificationStatus == "Approved" ? "bg-success" : "bg-secondary")">@item.VerificationStatus</span></td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
@@ -63,3 +78,4 @@
         }
     </tbody>
 </table>
+</div>

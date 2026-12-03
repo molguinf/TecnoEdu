@@ -1,0 +1,139 @@
+@model TecnoEdu.Models.ViewModels.ReportPreview
+@using TecnoEdu.Models.ViewModels
+@{
+    ViewData["Title"] = "Reports";
+    var filters = Model.Filters;
+    var institute = Model.Institutes.FirstOrDefault(i => i.Id == filters.InstituteId)?.Name ?? "All institutes";
+    var dateRange = filters.From.HasValue || filters.To.HasValue
+        ? $"{filters.From?.ToString("yyyy-MM-dd") ?? "Any start"} to {filters.To?.ToString("yyyy-MM-dd") ?? "Any end"}"
+        : "All dates";
+}
+<div class="report-controls">
+    <header class="workspace-heading">
+        <h1>Reports</h1>
+        <p>Choose a report, apply filters, and preview the results before exporting.</p>
+    </header>
+    <partial name="_AdminMenu" />
+    <nav class="report-types" aria-label="Report type">
+        @foreach (var (type, label) in new[]
+        {
+            (ReportType.Demand, "Reservation demand"), (ReportType.Courses, "Courses"),
+            (ReportType.Sessions, "Sessions"), (ReportType.Reservations, "Reservations"),
+            (ReportType.Institutes, "Institutes")
+        })
+        {
+            <a class="btn @(filters.Type == type ? "btn-brand" : "btn-outline-primary")"
+               aria-current="@(filters.Type == type ? "page" : null)"
+               asp-action="Reports" asp-route-type="@type">@label</a>
+        }
+    </nav>
+
+    <form asp-action="Reports" method="get" class="report-filters row g-3 align-items-end">
+        <input type="hidden" name="type" value="@filters.Type" />
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="col-md">
+            <label for="instituteId" class="form-label">Institute</label>
+            <select id="instituteId" name="instituteId" class="form-select">
+                <option value="">All institutes</option>
+                @foreach (var option in Model.Institutes)
+                {
+                    <option value="@option.Id" selected="@(option.Id == filters.InstituteId)">@option.Name</option>
+                }
+            </select>
+        </div>
+        @if (Model.Definition.Statuses.Length > 0)
+        {
+            <div class="col-md">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    @foreach (var status in Model.Definition.Statuses)
+                    {
+                        <option value="@status" selected="@(status == filters.Status)">@status</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.Definition.DateLabel is { } dateLabel)
+        {
+            <fieldset class="col-md-auto">
+                <legend class="form-label">@dateLabel</legend>
+                <div class="d-flex flex-wrap gap-2">
+                    <label>From <input type="date" name="from" value="@filters.From?.ToString("yyyy-MM-dd")" class="form-control" /></label>
+                    <label>To <input type="date" name="to" value="@filters.To?.ToString("yyyy-MM-dd")" class="form-control" /></label>
+                </div>
+            </fieldset>
+        }
+        <div class="col-md-auto">
+            <button class="btn btn-brand">Update preview</button>
+            <a asp-action="Reports" asp-route-type="@filters.Type" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+
+    @if (Model.Table is not null)
+    {
+        <div class="report-toolbar">
+            <h2 class="h5 mb-0">Report preview</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" asp-action="Reports" asp-route-csv="true"
+                   asp-route-type="@filters.Type" asp-route-instituteId="@filters.InstituteId"
+                   asp-route-status="@filters.Status" asp-route-from="@filters.From?.ToString("yyyy-MM-dd")"
+                   asp-route-to="@filters.To?.ToString("yyyy-MM-dd")">Download CSV</a>
+                <button type="button" class="btn btn-brand" onclick="window.print()">Print / Save as PDF</button>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Table is { } table)
+{
+    <article class="report-sheet">
+        <header class="report-title">
+            <p class="report-brand">TecnoEdu</p>
+            <h2>@Model.Definition.Title</h2>
+            <p class="mb-0">@Model.Definition.Description</p>
+        </header>
+        <dl class="report-details">
+            <div><dt>Institute</dt><dd>@institute</dd></div>
+            @if (Model.Definition.Statuses.Length > 0)
+            {
+                <div><dt>Status</dt><dd>@(filters.Status ?? "All statuses")</dd></div>
+            }
+            @if (Model.Definition.DateLabel is { } appliedDateLabel)
+            {
+                <div><dt>@appliedDateLabel</dt><dd>@dateRange</dd></div>
+            }
+            <div><dt>Rows</dt><dd>@table.Rows.Count</dd></div>
+        </dl>
+        @if (table.Rows.Count == 0)
+        {
+            <p class="report-empty">No records match the selected filters.</p>
+        }
+        else
+        {
+            <div class="table-responsive report-table">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            @foreach (var column in table.Columns)
+                            {
+                                <th scope="col">@column</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in table.Rows)
+                        {
+                            <tr>
+                                @foreach (var cell in row)
+                                {
+                                    <td>@cell</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+}

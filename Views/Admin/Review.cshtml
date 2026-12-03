@@ -1,0 +1,32 @@
+@model TecnoEdu.Models.Entities.Institute
+@{ ViewData["Title"] = "Review institute"; }
+<h1 class="mt-4">@Model.Name</h1>
+<partial name="_AdminMenu" />
+<dl class="row">
+    <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.VerificationStatus</dd>
+    <dt class="col-sm-3">Description</dt><dd class="col-sm-9">@Model.Description</dd>
+    <dt class="col-sm-3">Location</dt><dd class="col-sm-9">@Model.Address, @Model.City</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.ContactEmail</dd>
+    <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">@Model.Phone</dd>
+    @if (Model.VerifiedAt is DateTime verified)
+    {
+        <dt class="col-sm-3">Reviewed (UTC)</dt><dd class="col-sm-9">@verified.ToString("yyyy-MM-dd HH:mm")</dd>
+    }
+    @if (!string.IsNullOrEmpty(Model.VerificationReason))
+    {
+        <dt class="col-sm-3">Rejection reason</dt><dd class="col-sm-9">@Model.VerificationReason</dd>
+    }
+</dl>
+@if (Model.VerificationStatus == "Pending")
+{
+    <form asp-action="Review" asp-route-id="@Model.InstituteId" method="post" class="mb-3"
+          onsubmit="return confirm('Approve this institute?');">
+        <button class="btn btn-success" name="decision" value="Approved">Approve</button>
+    </form>
+    <form asp-action="Review" asp-route-id="@Model.InstituteId" method="post"
+          onsubmit="return confirm('Reject this institute?');">
+        <label for="reason" class="form-label">Rejection reason</label>
+        <textarea class="form-control mb-2" id="reason" name="reason" maxlength="500" required></textarea>
+        <button class="btn btn-outline-danger" name="decision" value="Rejected">Reject</button>
+    </form>
+}

@@ -29,6 +29,7 @@ public class CourseManagementForm
 
 public class CourseManagementItem
 {
+    public bool CanPublish { get; set; }
     public int CourseId { get; set; }
     public string Title { get; set; } = "";
     public string InstituteName { get; set; } = "";

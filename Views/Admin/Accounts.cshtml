@@ -1,0 +1,73 @@
+@model TecnoEdu.Models.ViewModels.AdminAccounts
+@{ ViewData["Title"] = "Users"; }
+<h1 class="mt-4">Users</h1>
+<partial name="_AdminMenu" />
+<form asp-action="Accounts" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm">
+        <label for="search" class="form-label">Name or email</label>
+        <input id="search" name="search" value="@Model.Search" class="form-control" />
+    </div>
+    <div class="col-sm">
+        <label for="role" class="form-label">Role</label>
+        <select id="role" name="role" class="form-select">
+            <option value="">All roles</option>
+            @foreach (var role in Model.Roles)
+            {
+                <option value="@role" selected="@(Model.Role == role)">@role</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm">
+        <label for="status" class="form-label">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All statuses</option>
+            <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+            <option value="Locked" selected="@(Model.Status == "Locked")">Locked</option>
+        </select>
+    </div>
+    <div class="col-sm-auto"><button class="btn btn-brand">Filter</button></div>
+</form>
+@if (Model.Accounts.Count == 0)
+{
+    <p>No users match these filters.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr>
+                    <td>@account.FullName</td><td>@account.Email</td><td>@string.Join(", ", account.Roles)</td>
+                    <td>@(account.Locked ? "Locked" : "Active")</td>
+                    <td>
+                        @if (!account.Roles.Contains("Administrator"))
+                        {
+                            <form asp-action="SetLockout" method="post" onsubmit="return confirm('Change this account status?');">
+                                <input type="hidden" name="id" value="@account.Id" />
+                                <button class="btn btn-sm btn-outline-secondary" name="locked"
+                                        value="@(account.Locked ? "false" : "true")">@(account.Locked ? "Unlock" : "Lock")</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <nav class="d-flex gap-3" aria-label="User pages">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Accounts" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search"
+               asp-route-role="@Model.Role" asp-route-status="@Model.Status">Previous</a>
+        }
+        <span>Page @Model.Page of @Model.PageCount</span>
+        @if (Model.Page < Model.PageCount)
+        {
+            <a asp-action="Accounts" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search"
+               asp-route-role="@Model.Role" asp-route-status="@Model.Status">Next</a>
+        }
+    </nav>
+}
