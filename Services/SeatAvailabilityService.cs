@@ -30,13 +30,12 @@ public class SeatAvailabilityService : ISeatAvailabilityService
         CancellationToken ct = default)
     {
         if (offeringId <= 0 || string.IsNullOrWhiteSpace(userId))
-            return new(false, "Oferta o usuario no válido.");
+            return new(false, "Invalid offering or user.");
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        // El bloqueo exclusivo por oferta serializa todas las reservas/cancelaciones
-        // que pasen por este servicio, incluso desde distintas instancias del sitio.
+        // The exclusive offering lock serializes requests across application instances.
         if (!await LockOfferingAsync(offeringId, ct))
-            return new(false, "La oferta está ocupada. Vuelve a intentar.");
+            return new(false, "The offering is busy. Please try again.");
 
         var offering = await _db.CourseOfferings.AsNoTracking()
             .Where(o => o.OfferingId == offeringId)
@@ -44,17 +43,17 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             .SingleOrDefaultAsync(ct);
 
         if (offering is null || offering.Status != "Open")
-            return new(false, "La oferta no está abierta para reservas.");
+            return new(false, "This offering is not open for reservations.");
 
         if (await _db.Reservations.AnyAsync(r =>
             r.OfferingId == offeringId && r.UserId == userId &&
             (r.Status == "Pending" || r.Status == "Confirmed"), ct))
-            return new(false, "Ya tienes una solicitud activa para esta oferta.");
+            return new(false, "You already have an active reservation for this offering.");
 
         var confirmedCount = await _db.Reservations.CountAsync(
             r => r.OfferingId == offeringId && r.Status == "Confirmed", ct);
         if (confirmedCount >= offering.TotalCapacity)
-            return new(false, "No quedan cupos disponibles.");
+            return new(false, "No seats are currently available.");
 
         var reservation = new Reservation
         {
@@ -69,13 +68,13 @@ public class SeatAvailabilityService : ISeatAvailabilityService
         {
             await _db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return new(true, "Solicitud registrada en estado Pending.", reservation.ReservationId);
+            return new(true, "Reservation request submitted successfully. Your reservation is pending institute approval.", reservation.ReservationId);
         }
         catch (DbUpdateException ex)
             when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
             await tx.RollbackAsync(ct);
-            return new(false, "Ya existe una solicitud activa para esta oferta.");
+            return new(false, "You already have an active reservation for this offering.");
         }
     }
 
@@ -83,29 +82,29 @@ public class SeatAvailabilityService : ISeatAvailabilityService
         CancellationToken ct = default)
     {
         if (reservationId <= 0 || string.IsNullOrWhiteSpace(userId))
-            return new(false, "Reservation o usuario no válido.");
+            return new(false, "Invalid reservation or user.");
 
         var reservationReference = await _db.Reservations.AsNoTracking()
             .Where(r => r.ReservationId == reservationId && r.UserId == userId)
             .Select(r => new { r.OfferingId })
             .SingleOrDefaultAsync(ct);
         if (reservationReference is null)
-            return new(false, "No existe una reserva de este usuario.");
+            return new(false, "No reservation was found for this user.");
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         if (!await LockOfferingAsync(reservationReference.OfferingId, ct))
-            return new(false, "La oferta está ocupada. Vuelve a intentar.");
+            return new(false, "The offering is busy. Please try again.");
 
         var reservation = await _db.Reservations.SingleOrDefaultAsync(r =>
             r.ReservationId == reservationId && r.UserId == userId, ct);
 
         if (reservation is null || (reservation.Status != "Pending" && reservation.Status != "Confirmed"))
-            return new(false, "La solicitud ya no esta activa y no puede cancelarse.");
+            return new(false, "This reservation is no longer active and cannot be cancelled.");
 
         reservation.Status = "Cancelled";
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return new(true, "Solicitud cancelada correctamente.", reservation.ReservationId);
+        return new(true, "Reservation cancelled successfully.", reservation.ReservationId);
     }
 
     public Task<ReservationResult> ApproveAsync(
@@ -123,7 +122,7 @@ public class SeatAvailabilityService : ISeatAvailabilityService
         CancellationToken ct)
     {
         if (reservationId <= 0 || string.IsNullOrWhiteSpace(ownerUserId))
-            return new(false, "Solicitud o usuario no valido.");
+            return new(false, "Invalid reservation or user.");
 
         var reference = await _db.Reservations.AsNoTracking()
             .Where(r => r.ReservationId == reservationId)
@@ -131,12 +130,12 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             .SingleOrDefaultAsync(ct);
 
         if (reference is null)
-            return new(false, "La solicitud no existe.");
+            return new(false, "The reservation does not exist.");
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
         if (!await LockOfferingAsync(reference.OfferingId, ct))
-            return new(false, "La oferta esta ocupada. Intenta nuevamente.");
+            return new(false, "The offering is busy. Please try again.");
 
         var offering = await _db.CourseOfferings.AsNoTracking()
             .Where(o => o.OfferingId == reference.OfferingId)
@@ -149,7 +148,7 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             .SingleOrDefaultAsync(ct);
 
         if (offering is null)
-            return new(false, "La oferta no existe.");
+            return new(false, "The offering does not exist.");
 
         var isOwner = await _db.InstituteUsers.AsNoTracking()
             .AnyAsync(i =>
@@ -159,25 +158,25 @@ public class SeatAvailabilityService : ISeatAvailabilityService
                 i.InternalRole == "Owner", ct);
 
         if (!isOwner)
-            return new(false, "No tienes permiso para gestionar esta solicitud.");
+            return new(false, "You do not have permission to manage this reservation.");
 
         var reservation = await _db.Reservations
             .SingleOrDefaultAsync(r => r.ReservationId == reservationId, ct);
 
         if (reservation is null || reservation.Status != "Pending")
-            return new(false, "Esta solicitud ya fue procesada o cancelada.");
+            return new(false, "This reservation has already been processed or cancelled.");
 
         if (approve)
         {
             if (offering.Status != "Open")
-                return new(false, "La oferta no esta abierta.");
+                return new(false, "The offering is not open.");
 
             var confirmedCount = await _db.Reservations.CountAsync(
                 r => r.OfferingId == reference.OfferingId &&
                      r.Status == "Confirmed", ct);
 
             if (confirmedCount >= offering.TotalCapacity)
-                return new(false, "No quedan cupos para aprobar la solicitud.");
+                return new(false, "No seats are available to approve this reservation.");
         }
 
         reservation.Status = approve ? "Confirmed" : "Rejected";
@@ -187,13 +186,13 @@ public class SeatAvailabilityService : ISeatAvailabilityService
 
         return new(
             true,
-            approve ? "Solicitud aprobada correctamente." :
-                      "Solicitud rechazada correctamente.",
+            approve ? "Reservation approved successfully." :
+                      "Reservation rejected successfully.",
             reservation.ReservationId);
     }
     private async Task<bool> LockOfferingAsync(int offeringId, CancellationToken ct)
     {
-        // SQL Server sp_getapplock exige una transacción abierta con LockOwner=Transaction.
+        // SQL Server sp_getapplock requires an open transaction with LockOwner=Transaction.
         // Result >= 0: lock acquired; negative: timeout/error/deadlock.
         var lockResult = new SqlParameter("@lockResult", SqlDbType.Int)
         {

@@ -32,7 +32,7 @@ public class InstituteReservationsController : Controller
         var allowed = new[] { "Pending", "Confirmed", "Rejected", "Cancelled" };
 
         if (!string.IsNullOrEmpty(status) && !allowed.Contains(status))
-            return BadRequest("Estado no valido.");
+            return BadRequest("Invalid status.");
 
         var query = _db.Reservations.AsNoTracking()
             .Where(r =>

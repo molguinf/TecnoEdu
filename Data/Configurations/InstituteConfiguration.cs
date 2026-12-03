@@ -4,7 +4,7 @@ using TecnoEdu.Models.Entities;
 
 namespace TecnoEdu.Data.Configurations;
 
-// Configuración de apoyo: coordinar con el responsable de Institutes.
+// Supporting configuration for institutes.
 public class InstituteConfiguration : IEntityTypeConfiguration<Institute>
 {
     public void Configure(EntityTypeBuilder<Institute> builder)

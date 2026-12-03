@@ -6,7 +6,7 @@ namespace TecnoEdu.Models
     {
         [Required]
         [StringLength(150)]
-        [Display(Name = "Nombre completo")]
+        [Display(Name = "Full name")]
         public string FullName { get; set; } = "";
 
         [Required]

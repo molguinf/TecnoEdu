@@ -22,7 +22,7 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.Property(r => r.Status).HasMaxLength(20).IsRequired();
         builder.Property(r => r.Notes).HasMaxLength(500);
         builder.Property(r => r.RequestedAt).HasColumnType("datetime2");
-        // Una sola reserva activa (Pending o Confirmed) por usuario y oferta.
+        // One active reservation (Pending or Confirmed) per user and offering.
         builder.HasIndex(r => new { r.OfferingId, r.UserId })
             .IsUnique()
             .HasFilter("[Status] <> N'Cancelled' AND [Status] <> N'Rejected'");

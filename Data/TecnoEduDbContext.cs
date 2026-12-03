@@ -4,7 +4,7 @@ using TecnoEdu.Models.Entities;
 
 namespace TecnoEdu.Data;
 
-// Un único DbContext permite crear correctamente todas las FK del diagrama.
+// A single DbContext keeps all foreign keys in the same model.
 public class TecnoEduDbContext : IdentityDbContext<ApplicationUser>
 {
     public TecnoEduDbContext(DbContextOptions<TecnoEduDbContext> options)
@@ -21,7 +21,7 @@ public class TecnoEduDbContext : IdentityDbContext<ApplicationUser>
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);  // Tablas AspNetUsers/AspNetRoles/AspNetUserRoles, etc.
+        base.OnModelCreating(modelBuilder);  // Identity tables, including AspNetUsers and AspNetRoles.
         modelBuilder.Entity<ApplicationUser>()
             .Property(u => u.FullName).HasMaxLength(150).IsRequired();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TecnoEduDbContext).Assembly);
