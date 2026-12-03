@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.Entities;
@@ -21,16 +22,29 @@ public class InstituteManagementController : Controller
     private string? CurrentUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    private void FillDepartments(InstituteProfileForm form)
+    {
+        string[] departments =
+        {
+            "Beni", "Chuquisaca", "Cochabamba", "La Paz", "Oruro",
+            "Pando", "Potosí", "Santa Cruz", "Tarija"
+        };
+
+        ViewBag.Departments = new SelectList(departments
+            .Append(form.City)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct());
+    }
+
+    private IQueryable<Institute> OwnedInstitutes()
+    {
+        return _db.Institutes.Where(i => i.InstituteUsers.Any(x =>
+            x.UserId == CurrentUserId && x.IsActive && x.InternalRole == "Owner"));
+    }
+
     private async Task<bool> IsOwnerAsync(int instituteId)
     {
-        var userId = CurrentUserId;
-
-        return userId != null &&
-            await _db.InstituteUsers.AnyAsync(x =>
-                x.InstituteId == instituteId &&
-                x.UserId == userId &&
-                x.IsActive &&
-                x.InternalRole == "Owner");
+        return await OwnedInstitutes().AnyAsync(i => i.InstituteId == instituteId);
     }
 
     private static InstituteProfileForm ToForm(Institute institute)
@@ -62,14 +76,8 @@ public class InstituteManagementController : Controller
     // GET: /InstituteManagement
     public async Task<IActionResult> Index()
     {
-        var userId = CurrentUserId;
-
-        var institutes = await _db.Institutes
+        var institutes = await OwnedInstitutes()
             .AsNoTracking()
-            .Where(i => i.InstituteUsers.Any(x =>
-                x.UserId == userId &&
-                x.IsActive &&
-                x.InternalRole == "Owner"))
             .OrderBy(i => i.Name)
             .ToListAsync();
 
@@ -96,15 +104,14 @@ public class InstituteManagementController : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        if (await _db.InstituteUsers.AnyAsync(x =>
-            x.UserId == CurrentUserId &&
-            x.IsActive &&
-            x.InternalRole == "Owner"))
+        if (await OwnedInstitutes().AnyAsync())
         {
             return RedirectToAction(nameof(Index));
         }
 
-        return View(new InstituteProfileForm());
+        var form = new InstituteProfileForm();
+        FillDepartments(form);
+        return View(form);
     }
 
     // POST: /InstituteManagement/Create
@@ -114,17 +121,17 @@ public class InstituteManagementController : Controller
         InstituteProfileForm form)
     {
         if (!ModelState.IsValid)
+        {
+            FillDepartments(form);
             return View(form);
+        }
 
         var userId = CurrentUserId;
 
         if (string.IsNullOrWhiteSpace(userId))
             return Challenge();
 
-        if (await _db.InstituteUsers.AnyAsync(x =>
-            x.UserId == userId &&
-            x.IsActive &&
-            x.InternalRole == "Owner"))
+        if (await OwnedInstitutes().AnyAsync())
         {
             return Conflict(
                 "This account already manages an institute.");
@@ -167,7 +174,9 @@ public class InstituteManagementController : Controller
         if (!await IsOwnerAsync(id))
             return Forbid();
 
-        return View(ToForm(institute));
+        var form = ToForm(institute);
+        FillDepartments(form);
+        return View(form);
     }
 
     // POST: /InstituteManagement/Edit/1
@@ -190,7 +199,10 @@ public class InstituteManagementController : Controller
             return Forbid();
 
         if (!ModelState.IsValid)
+        {
+            FillDepartments(form);
             return View(form);
+        }
 
         ApplyForm(institute, form);
 

@@ -1,13 +1,12 @@
-using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.Entities;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers;
 
@@ -35,16 +34,12 @@ public class OfferingManagementController : Controller
 
     private IQueryable<CourseOffering> OwnedOfferings()
     {
-        return _db.CourseOfferings.Where(o =>
-            o.Course.Institute.InstituteUsers.Any(x =>
-                x.UserId == CurrentUserId &&
-                x.IsActive &&
-                x.InternalRole == "Owner"));
+        return OwnedCourses().SelectMany(c => c.Offerings);
     }
 
-    private async Task FillCoursesAsync(OfferingManagementForm form)
+    private async Task FillCoursesAsync()
     {
-        form.Courses = await OwnedCourses()
+        ViewBag.Courses = await OwnedCourses()
             .AsNoTracking()
             .Where(c => c.IsActive)
             .OrderBy(c => c.Title)
@@ -140,7 +135,7 @@ public class OfferingManagementController : Controller
             form.CourseId = courseId.Value;
         }
 
-        await FillCoursesAsync(form);
+        await FillCoursesAsync();
         return View("Form", form);
     }
 
@@ -160,7 +155,7 @@ public class OfferingManagementController : Controller
 
         if (!ModelState.IsValid)
         {
-            await FillCoursesAsync(form);
+            await FillCoursesAsync();
             return View("Form", form);
         }
 
@@ -233,7 +228,7 @@ public class OfferingManagementController : Controller
 
         await using var tx = await _db.Database.BeginTransactionAsync();
 
-        if (!await LockOfferingAsync(form.OfferingId))
+        if (!await OfferingLock.AcquireAsync(_db, form.OfferingId))
             return Conflict("Offering is busy. Try again.");
 
         var offering = await OwnedOfferings()
@@ -274,7 +269,7 @@ public class OfferingManagementController : Controller
 
         await using var tx = await _db.Database.BeginTransactionAsync();
 
-        if (!await LockOfferingAsync(id))
+        if (!await OfferingLock.AcquireAsync(_db, id))
             return Conflict("Offering is busy. Try again.");
 
         var offering = await OwnedOfferings()
@@ -304,7 +299,7 @@ public class OfferingManagementController : Controller
 
         await using var tx = await _db.Database.BeginTransactionAsync();
 
-        if (!await LockOfferingAsync(id))
+        if (!await OfferingLock.AcquireAsync(_db, id))
             return Conflict("Offering is busy. Try again.");
 
         var offering = await OwnedOfferings()
@@ -338,29 +333,4 @@ public class OfferingManagementController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<bool> LockOfferingAsync(int offeringId)
-    {
-        var result = new SqlParameter("@lockResult", SqlDbType.Int)
-        {
-            Direction = ParameterDirection.Output
-        };
-
-        var resource = new SqlParameter(
-            "@lockResource", SqlDbType.NVarChar, 255)
-        {
-            Value = $"TecnoEdu:Offering:{offeringId}"
-        };
-
-        await _db.Database.ExecuteSqlRawAsync(
-            "EXEC @lockResult = sys.sp_getapplock " +
-            "@Resource = @lockResource, " +
-            "@LockMode = 'Exclusive', " +
-            "@LockOwner = 'Transaction', " +
-            "@LockTimeout = 10000",
-            new object[] { result, resource });
-
-        return result.Value is not null &&
-            result.Value is not DBNull &&
-            Convert.ToInt32(result.Value) >= 0;
-    }
 }

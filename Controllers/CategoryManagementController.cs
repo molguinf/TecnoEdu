@@ -36,23 +36,21 @@ public class CategoryManagementController : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        return View("Form", new CategoryManagementForm());
+        return View("Form", new Category());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CategoryManagementForm form)
+    public async Task<IActionResult> Create([Bind("CategoryId,Name,Description")] Category category)
     {
-        await ValidateNameAsync(form);
+        await ValidateNameAsync(category);
 
         if (!ModelState.IsValid)
-            return View("Form", form);
+            return View("Form", category);
 
-        _db.Categories.Add(new Category
-        {
-            Name = form.Name.Trim(),
-            Description = form.Description?.Trim()
-        });
+        category.Name = category.Name.Trim();
+        category.Description = category.Description?.Trim();
+        _db.Categories.Add(category);
 
         await _db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
@@ -68,17 +66,12 @@ public class CategoryManagementController : Controller
         if (category is null)
             return NotFound();
 
-        return View("Form", new CategoryManagementForm
-        {
-            CategoryId = category.CategoryId,
-            Name = category.Name,
-            Description = category.Description
-        });
+        return View("Form", category);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(CategoryManagementForm form)
+    public async Task<IActionResult> Edit([Bind("CategoryId,Name,Description")] Category form)
     {
         var category = await _db.Categories
             .FirstOrDefaultAsync(c => c.CategoryId == form.CategoryId);
@@ -98,7 +91,7 @@ public class CategoryManagementController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task ValidateNameAsync(CategoryManagementForm form)
+    private async Task ValidateNameAsync(Category form)
     {
         if (string.IsNullOrWhiteSpace(form.Name))
         {

@@ -7,7 +7,7 @@ public class Category
     [Key]
     public int CategoryId { get; set; }
 
-    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [Required(ErrorMessage = "Name is required.")]
     [StringLength(100)]
     public string Name { get; set; } = string.Empty;
 

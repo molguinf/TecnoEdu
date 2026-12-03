@@ -22,6 +22,12 @@ public class CourseManagementController : Controller
     private string? UserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    private IQueryable<Course> OwnedCourses()
+    {
+        return _db.Courses.Where(c => c.Institute.InstituteUsers.Any(x =>
+            x.UserId == UserId && x.IsActive && x.InternalRole == "Owner"));
+    }
+
     private Task<int?> OwnedInstituteIdAsync()
     {
         return _db.InstituteUsers.AsNoTracking()
@@ -34,17 +40,12 @@ public class CourseManagementController : Controller
 
     private Task<Course?> OwnedCourseAsync(int id)
     {
-        return _db.Courses.FirstOrDefaultAsync(c =>
-            c.CourseId == id &&
-            c.Institute.InstituteUsers.Any(x =>
-                x.UserId == UserId &&
-                x.IsActive &&
-                x.InternalRole == "Owner"));
+        return OwnedCourses().FirstOrDefaultAsync(c => c.CourseId == id);
     }
 
-    private async Task FillCategoriesAsync(CourseManagementForm form)
+    private async Task FillFormOptionsAsync(CourseManagementForm form)
     {
-        form.Categories = await _db.Categories.AsNoTracking()
+        ViewBag.Categories = await _db.Categories.AsNoTracking()
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem
             {
@@ -52,6 +53,12 @@ public class CourseManagementController : Controller
                 Text = c.Name
             })
             .ToListAsync();
+
+        string[] modalities = { "Presencial", "Virtual", "Hibrida" };
+        ViewBag.Modalities = new SelectList(modalities
+            .Append(form.Modality)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct());
     }
 
     private static void Apply(Course course, CourseManagementForm form)
@@ -67,11 +74,7 @@ public class CourseManagementController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var courses = await _db.Courses.AsNoTracking()
-            .Where(c => c.Institute.InstituteUsers.Any(x =>
-                x.UserId == UserId &&
-                x.IsActive &&
-                x.InternalRole == "Owner"))
+        var courses = await OwnedCourses().AsNoTracking()
             .OrderBy(c => c.Title)
             .Select(c => new CourseManagementItem
             {
@@ -95,7 +98,7 @@ public class CourseManagementController : Controller
             return RedirectToAction("Index", "InstituteManagement");
 
         var form = new CourseManagementForm();
-        await FillCategoriesAsync(form);
+        await FillFormOptionsAsync(form);
         return View("Form", form);
     }
 
@@ -117,7 +120,7 @@ public class CourseManagementController : Controller
 
         if (!ModelState.IsValid)
         {
-            await FillCategoriesAsync(form);
+            await FillFormOptionsAsync(form);
             return View("Form", form);
         }
 
@@ -154,7 +157,7 @@ public class CourseManagementController : Controller
             IsActive = course.IsActive
         };
 
-        await FillCategoriesAsync(form);
+        await FillFormOptionsAsync(form);
         return View("Form", form);
     }
 
@@ -175,7 +178,7 @@ public class CourseManagementController : Controller
 
         if (!ModelState.IsValid)
         {
-            await FillCategoriesAsync(form);
+            await FillFormOptionsAsync(form);
             return View("Form", form);
         }
 

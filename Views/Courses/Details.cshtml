@@ -55,6 +55,15 @@
                     @foreach (var offer in Model.Offers)
                     {
                         var seats = Math.Max(0, offer.AvailableSeats);
+                        var seatLabel = "Sold out";
+                        var seatBadge = "badge-soldout";
+                        if (seats > 0)
+                        {
+                            seatLabel = $"{seats} seats available";
+                            if (seats == 1)
+                                seatLabel = "1 seat available";
+                            seatBadge = "badge-available";
+                        }
                         <article class="offer-card">
                             <div>
                                 <p class="offer-dates mb-1">
@@ -68,9 +77,7 @@
                             </div>
                             <div class="text-md-end">
                                 <p class="offer-price mb-1">@offer.Price.ToString("N2") @offer.Currency</p>
-                                <span class="badge @(seats > 0 ? "badge-available" : "badge-soldout")">
-                                    @(seats > 0 ? $"{seats} seats available" : "Sold out")
-                                </span>
+                                <span class="badge @seatBadge">@seatLabel</span>
                                 @if (seats > 0)
                                 {
                                     if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
