@@ -1,0 +1,92 @@
+@model TecnoEdu.Models.ViewModels.CourseManagementForm
+@{
+    bool editing = Model.CourseId > 0;
+    ViewData["Title"] = editing ? "Edit course" : "Create course";
+}
+
+<div class="py-4">
+    <h1>@ViewData["Title"]</h1>
+
+    <form asp-action="@(editing ? "Edit" : "Create")"
+          method="post"
+          class="col-lg-7">
+
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input asp-for="CourseId" type="hidden" />
+
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description"
+                      class="form-control"
+                      rows="4"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Requirements" class="form-label"></label>
+            <textarea asp-for="Requirements"
+                      class="form-control"
+                      rows="3"></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CategoryId" class="form-label">Category</label>
+            <select asp-for="CategoryId"
+                    asp-items="Model.Categories"
+                    class="form-select">
+                <option value="0">Select category</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Modality" class="form-label"></label>
+            <input asp-for="Modality"
+                   class="form-control"
+                   list="course-modalities" />
+            <datalist id="course-modalities">
+                <option value="Presencial"></option>
+                <option value="Virtual"></option>
+                <option value="Hibrida"></option>
+            </datalist>
+            <span asp-validation-for="Modality" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="DurationHours" class="form-label">
+                Duration (hours)
+            </label>
+            <input asp-for="DurationHours"
+                   type="number"
+                   min="1"
+                   class="form-control" />
+            <span asp-validation-for="DurationHours" class="text-danger"></span>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">
+                Publish as active
+            </label>
+        </div>
+
+        <button class="btn btn-primary" type="submit">
+            @(editing ? "Save changes" : "Create course")
+        </button>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Cancel
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

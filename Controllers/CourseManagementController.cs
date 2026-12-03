@@ -1,0 +1,242 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using TecnoEdu.Data;
+using TecnoEdu.Models.Entities;
+using TecnoEdu.Models.ViewModels;
+
+namespace TecnoEdu.Controllers;
+
+[Authorize(Policy = "InstituteAccount")]
+public class CourseManagementController : Controller
+{
+    private readonly TecnoEduDbContext _db;
+
+    public CourseManagementController(TecnoEduDbContext db)
+    {
+        _db = db;
+    }
+
+    private string? UserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    private Task<int?> OwnedInstituteIdAsync()
+    {
+        return _db.InstituteUsers.AsNoTracking()
+            .Where(x => x.UserId == UserId &&
+                        x.IsActive &&
+                        x.InternalRole == "Owner")
+            .Select(x => (int?)x.InstituteId)
+            .FirstOrDefaultAsync();
+    }
+
+    private Task<Course?> OwnedCourseAsync(int id)
+    {
+        return _db.Courses.FirstOrDefaultAsync(c =>
+            c.CourseId == id &&
+            c.Institute.InstituteUsers.Any(x =>
+                x.UserId == UserId &&
+                x.IsActive &&
+                x.InternalRole == "Owner"));
+    }
+
+    private async Task FillCategoriesAsync(CourseManagementForm form)
+    {
+        form.Categories = await _db.Categories.AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new SelectListItem
+            {
+                Value = c.CategoryId.ToString(),
+                Text = c.Name
+            })
+            .ToListAsync();
+    }
+
+    private static void Apply(Course course, CourseManagementForm form)
+    {
+        course.Title = form.Title.Trim();
+        course.Description = form.Description.Trim();
+        course.Requirements = form.Requirements?.Trim();
+        course.DurationHours = form.DurationHours;
+        course.Modality = form.Modality.Trim();
+        course.CategoryId = form.CategoryId;
+        course.IsActive = form.IsActive;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var courses = await _db.Courses.AsNoTracking()
+            .Where(c => c.Institute.InstituteUsers.Any(x =>
+                x.UserId == UserId &&
+                x.IsActive &&
+                x.InternalRole == "Owner"))
+            .OrderBy(c => c.Title)
+            .Select(c => new CourseManagementItem
+            {
+                CourseId = c.CourseId,
+                Title = c.Title,
+                InstituteName = c.Institute.Name,
+                CategoryName = c.Category.Name,
+                Modality = c.Modality,
+                IsActive = c.IsActive,
+                OfferingCount = c.Offerings.Count()
+            })
+            .ToListAsync();
+
+        return View(courses);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        if (await OwnedInstituteIdAsync() is null)
+            return RedirectToAction("Index", "InstituteManagement");
+
+        var form = new CourseManagementForm();
+        await FillCategoriesAsync(form);
+        return View("Form", form);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CourseManagementForm form)
+    {
+        var instituteId = await OwnedInstituteIdAsync();
+
+        if (instituteId is null)
+            return Forbid();
+
+        if (!await _db.Categories.AnyAsync(c =>
+            c.CategoryId == form.CategoryId))
+        {
+            ModelState.AddModelError(
+                nameof(form.CategoryId), "Select a valid category.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await FillCategoriesAsync(form);
+            return View("Form", form);
+        }
+
+        var course = new Course
+        {
+            InstituteId = instituteId.Value
+        };
+
+        Apply(course, form);
+        _db.Courses.Add(course);
+
+        await _db.SaveChangesAsync();
+
+        TempData["CourseFeedback"] = "Course created successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var course = await OwnedCourseAsync(id);
+        if (course is null)
+            return NotFound();
+
+        var form = new CourseManagementForm
+        {
+            CourseId = course.CourseId,
+            Title = course.Title,
+            Description = course.Description,
+            Requirements = course.Requirements,
+            DurationHours = course.DurationHours,
+            Modality = course.Modality,
+            CategoryId = course.CategoryId,
+            IsActive = course.IsActive
+        };
+
+        await FillCategoriesAsync(form);
+        return View("Form", form);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(CourseManagementForm form)
+    {
+        var course = await OwnedCourseAsync(form.CourseId);
+        if (course is null)
+            return NotFound();
+
+        if (!await _db.Categories.AnyAsync(c =>
+            c.CategoryId == form.CategoryId))
+        {
+            ModelState.AddModelError(
+                nameof(form.CategoryId), "Select a valid category.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await FillCategoriesAsync(form);
+            return View("Form", form);
+        }
+
+        Apply(course, form);
+        await _db.SaveChangesAsync();
+
+        TempData["CourseFeedback"] = "Course updated successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Toggle(int id)
+    {
+        var course = await OwnedCourseAsync(id);
+        if (course is null)
+            return NotFound();
+
+        course.IsActive = !course.IsActive;
+        await _db.SaveChangesAsync();
+
+        TempData["CourseFeedback"] =
+            course.IsActive ? "Course activated." : "Course deactivated.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var course = await OwnedCourseAsync(id);
+        if (course is null)
+            return NotFound();
+
+        var hasOfferings = await _db.CourseOfferings
+            .AnyAsync(o => o.CourseId == id);
+
+        var hasInquiries = await _db.Inquiries
+            .AnyAsync(q => q.CourseId == id);
+
+        if (hasOfferings || hasInquiries)
+        {
+            TempData["CourseFeedback"] =
+                "This course has related data. Deactivate it instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _db.Courses.Remove(course);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+            TempData["CourseFeedback"] = "Course deleted.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["CourseFeedback"] =
+                "The course has related records and cannot be deleted.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+}

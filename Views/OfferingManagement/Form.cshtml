@@ -1,0 +1,138 @@
+@model TecnoEdu.Models.ViewModels.OfferingManagementForm
+@{
+    bool editing = Model.OfferingId > 0;
+    ViewData["Title"] = editing ? "Edit offering" : "Create offering";
+}
+
+<div class="py-4">
+    <h1>@ViewData["Title"]</h1>
+
+    <form asp-action="@(editing ? "Edit" : "Create")"
+          method="post"
+          class="col-lg-7">
+
+        <div asp-validation-summary="All"
+             class="text-danger"></div>
+
+        <input asp-for="OfferingId" type="hidden" />
+
+        @if (editing)
+        {
+            <input asp-for="CourseId" type="hidden" />
+
+            <div class="mb-3">
+                <label class="form-label">Course</label>
+                <input value="@Model.CourseTitle"
+                       class="form-control"
+                       disabled />
+            </div>
+        }
+        else
+        {
+            <div class="mb-3">
+                <label asp-for="CourseId"
+                       class="form-label">Course</label>
+
+                <select asp-for="CourseId"
+                        asp-items="Model.Courses"
+                        class="form-select">
+                    <option value="0">Select course</option>
+                </select>
+
+                <span asp-validation-for="CourseId"
+                      class="text-danger"></span>
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="StartDate"
+                       class="form-label">Start date</label>
+                <input asp-for="StartDate"
+                       type="date"
+                       class="form-control" />
+                <span asp-validation-for="StartDate"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="EndDate"
+                       class="form-label">End date</label>
+                <input asp-for="EndDate"
+                       type="date"
+                       class="form-control" />
+                <span asp-validation-for="EndDate"
+                      class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ScheduleDescription"
+                   class="form-label">Schedule</label>
+            <input asp-for="ScheduleDescription"
+                   class="form-control"
+                   placeholder="Monday to Friday, 08:00 - 12:00" />
+            <span asp-validation-for="ScheduleDescription"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Price"
+                       class="form-label">Price</label>
+                <input asp-for="Price"
+                       type="number"
+                       step="0.01"
+                       min="0"
+                       class="form-control" />
+                <span asp-validation-for="Price"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Currency"
+                       class="form-label">Currency</label>
+                <select asp-for="Currency"
+                        class="form-select">
+                    <option value="BOB">BOB</option>
+                    <option value="USD">USD</option>
+                </select>
+                <span asp-validation-for="Currency"
+                      class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="TotalCapacity"
+                   class="form-label">Total capacity</label>
+            <input asp-for="TotalCapacity"
+                   type="number"
+                   min="1"
+                   class="form-control" />
+            <span asp-validation-for="TotalCapacity"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="IsOpen"
+                   class="form-check-input" />
+            <label asp-for="IsOpen"
+                   class="form-check-label">
+                Open for reservations
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            @(editing ? "Save changes" : "Create offering")
+        </button>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Cancel
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

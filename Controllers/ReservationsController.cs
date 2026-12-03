@@ -8,7 +8,7 @@ namespace TecnoEdu.Controllers
 {
     // JSON API: POST api/reservations  and  POST api/reservations/5/cancel
     [ApiController]
-    [Authorize]
+    [Authorize(Roles = "Student")]
     [Route("api/reservations")]
     public class ReservationsController : ControllerBase
     {

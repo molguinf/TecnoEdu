@@ -1,0 +1,141 @@
+@model IReadOnlyList<TecnoEdu.Models.ViewModels.OfferingManagementItem>
+@{
+    ViewData["Title"] = "Manage offerings";
+    int? courseId = ViewBag.CourseId as int?;
+}
+
+<div class="py-4">
+    <h1>Manage offerings</h1>
+    <p class="text-muted">
+        Manage schedules, dates, prices and capacity.
+    </p>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-controller="InstituteManagement"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            My institute
+        </a>
+
+        <a asp-controller="CourseManagement"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            My courses
+        </a>
+
+        <a asp-action="Create"
+           asp-route-courseId="@courseId"
+           class="btn btn-primary">
+            Create offering
+        </a>
+    </div>
+
+    @if (TempData["OfferingFeedback"] is string feedback)
+    {
+        <div class="alert alert-info" role="status">
+            @feedback
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-secondary">
+            No offerings found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Dates</th>
+                        <th>Schedule</th>
+                        <th>Price</th>
+                        <th>Capacity</th>
+                        <th>Requests</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            @item.CourseTitle
+                            <div class="small text-muted">
+                                Offer #@item.OfferingId
+                            </div>
+                        </td>
+
+                        <td>
+                            @item.StartDate.ToString("dd/MM/yyyy")
+                            @if (item.EndDate.HasValue)
+                            {
+                                <div class="small text-muted">
+                                    To @item.EndDate.Value.ToString("dd/MM/yyyy")
+                                </div>
+                            }
+                        </td>
+
+                        <td>@item.ScheduleDescription</td>
+
+                        <td>@item.Price.ToString("N2") @item.Currency</td>
+
+                        <td>
+                            @item.ConfirmedCount / @item.TotalCapacity
+                            <div class="small text-muted">
+                                @(item.TotalCapacity - item.ConfirmedCount) available
+                            </div>
+                        </td>
+
+                        <td>@item.PendingCount pending</td>
+
+                        <td>
+                            @if (item.Status == "Open")
+                            {
+                                <span class="badge bg-success">Open</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Closed</span>
+                            }
+                        </td>
+
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="Edit"
+                                   asp-route-id="@item.OfferingId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Edit
+                                </a>
+
+                                <form asp-action="Toggle"
+                                      asp-route-id="@item.OfferingId"
+                                      method="post">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary">
+                                        @(item.Status == "Open" ? "Close" : "Open")
+                                    </button>
+                                </form>
+
+                                <form asp-action="Delete"
+                                      asp-route-id="@item.OfferingId"
+                                      method="post"
+                                      onsubmit="return confirm('Delete this offering?');">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

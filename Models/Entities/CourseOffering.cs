@@ -23,7 +23,7 @@ public class CourseOffering
     public string ScheduleDescription { get; set; } = string.Empty;
 
     [Precision(12, 2)]
-    [Range(typeof(decimal), "0", "9999999999.99")]
+    [Range(typeof(decimal), "0", "9999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
     public decimal Price { get; set; }
 
     [Required]

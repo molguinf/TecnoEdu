@@ -548,7 +548,7 @@ namespace TecnoEdu.Data.Migrations
 
                     b.HasIndex("OfferingId", "UserId")
                         .IsUnique()
-                        .HasFilter("[Status] = N'Confirmed'");
+                        .HasFilter("[Status] <> N'Cancelled' AND [Status] <> N'Rejected'");
 
                     b.ToTable("Reservations", (string)null);
                 });

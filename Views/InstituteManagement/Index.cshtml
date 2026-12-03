@@ -6,6 +6,30 @@
 
 <h1>My institute</h1>
 
+<p>
+    <a asp-controller="OfferingManagement"
+       asp-action="Index"
+       class="btn btn-outline-primary">
+        Manage offerings
+    </a>
+</p>
+
+<p>
+    <a asp-controller="CourseManagement"
+       asp-action="Index"
+       class="btn btn-primary">
+        Manage courses
+    </a>
+</p>
+
+<p>
+    <a asp-controller="InstituteReservations"
+       asp-action="Index"
+       class="btn btn-primary">
+        Manage reservation requests
+    </a>
+</p>
+
 @if (!Model.Any())
 {
     <p>You have not created an institute profile yet.</p>
