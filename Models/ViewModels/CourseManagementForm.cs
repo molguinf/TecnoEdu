@@ -25,8 +25,6 @@ public class CourseManagementForm
 
     public bool IsActive { get; set; } = true;
 
-    public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
-        Categories { get; set; } = new();
 }
 
 public class CourseManagementItem

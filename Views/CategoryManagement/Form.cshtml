@@ -1,4 +1,4 @@
-@model TecnoEdu.Models.ViewModels.CategoryManagementForm
+@model TecnoEdu.Models.Entities.Category
 @{
     bool editing = Model.CategoryId > 0;
     ViewData["Title"] = editing ? "Edit category" : "Create category";
@@ -6,11 +6,7 @@
 
 <div class="py-4">
     <h1>@ViewData["Title"]</h1>
-
-    <form asp-action="@(editing ? "Edit" : "Create")"
-          method="post"
-          class="col-lg-6">
-
+    <form asp-action="@(editing ? "Edit" : "Create")" method="post" class="col-lg-6">
         <div asp-validation-summary="All" class="text-danger"></div>
         <input asp-for="CategoryId" type="hidden" />
 
@@ -19,23 +15,14 @@
             <input asp-for="Name" class="form-control" />
             <span asp-validation-for="Name" class="text-danger"></span>
         </div>
-
         <div class="mb-3">
             <label asp-for="Description" class="form-label"></label>
-            <textarea asp-for="Description"
-                      class="form-control"
-                      rows="3"></textarea>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
             <span asp-validation-for="Description" class="text-danger"></span>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            @(editing ? "Save changes" : "Create category")
-        </button>
-
-        <a asp-action="Index"
-           class="btn btn-outline-secondary">
-            Cancel
-        </a>
+        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Create category")</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </form>
 </div>
 

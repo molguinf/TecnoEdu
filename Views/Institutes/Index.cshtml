@@ -16,9 +16,9 @@
                 <label for="search" class="visually-hidden">Institute name</label>
                 <input id="search" name="search" type="search" class="form-control search-input"
                        value="@Model.Search" placeholder="Search by name" />
-                <label for="city" class="visually-hidden">City</label>
+                <label for="city" class="visually-hidden">Department</label>
                 <select id="city" name="city" class="form-select search-select">
-                    <option value="">All cities</option>
+                    <option value="">All departments</option>
                     @foreach (var city in Model.Cities)
                     {
                         <option value="@city" selected="@(string.Equals(city, Model.City, StringComparison.OrdinalIgnoreCase))">@city</option>

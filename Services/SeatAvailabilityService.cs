@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
@@ -34,7 +33,7 @@ public class SeatAvailabilityService : ISeatAvailabilityService
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
         // The exclusive offering lock serializes requests across application instances.
-        if (!await LockOfferingAsync(offeringId, ct))
+        if (!await OfferingLock.AcquireAsync(_db, offeringId, ct))
             return new(false, "The offering is busy. Please try again.");
 
         var offering = await _db.CourseOfferings.AsNoTracking()
@@ -92,7 +91,7 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             return new(false, "No reservation was found for this user.");
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        if (!await LockOfferingAsync(reservationReference.OfferingId, ct))
+        if (!await OfferingLock.AcquireAsync(_db, reservationReference.OfferingId, ct))
             return new(false, "The offering is busy. Please try again.");
 
         var reservation = await _db.Reservations.SingleOrDefaultAsync(r =>
@@ -134,7 +133,7 @@ public class SeatAvailabilityService : ISeatAvailabilityService
 
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-        if (!await LockOfferingAsync(reference.OfferingId, ct))
+        if (!await OfferingLock.AcquireAsync(_db, reference.OfferingId, ct))
             return new(false, "The offering is busy. Please try again.");
 
         var offering = await _db.CourseOfferings.AsNoTracking()
@@ -189,27 +188,5 @@ public class SeatAvailabilityService : ISeatAvailabilityService
             approve ? "Reservation approved successfully." :
                       "Reservation rejected successfully.",
             reservation.ReservationId);
-    }
-    private async Task<bool> LockOfferingAsync(int offeringId, CancellationToken ct)
-    {
-        // SQL Server sp_getapplock requires an open transaction with LockOwner=Transaction.
-        // Result >= 0: lock acquired; negative: timeout/error/deadlock.
-        var lockResult = new SqlParameter("@lockResult", SqlDbType.Int)
-        {
-            Direction = ParameterDirection.Output
-        };
-        var lockResource = new SqlParameter("@lockResource", SqlDbType.NVarChar, 255)
-        {
-            Value = $"TecnoEdu:Offering:{offeringId}"
-        };
-
-        await _db.Database.ExecuteSqlRawAsync(
-            "EXEC @lockResult = sys.sp_getapplock " +
-            "@Resource = @lockResource, @LockMode = 'Exclusive', " +
-            "@LockOwner = 'Transaction', @LockTimeout = 10000",
-            new object[] { lockResult, lockResource }, ct);
-
-        return lockResult.Value is not DBNull &&
-            lockResult.Value is not null && Convert.ToInt32(lockResult.Value) >= 0;
     }
 }

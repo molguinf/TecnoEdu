@@ -16,6 +16,7 @@ public class InstituteProfileForm
 
     [Required]
     [StringLength(100)]
+    [Display(Name = "Department")]
     public string City { get; set; } = "";
 
     [Required]

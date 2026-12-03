@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace TecnoEdu.Models.ViewModels;
 
@@ -34,7 +33,6 @@ public class OfferingManagementForm
 
     public bool IsOpen { get; set; } = true;
 
-    public List<SelectListItem> Courses { get; set; } = new();
 }
 
 public class OfferingManagementItem
