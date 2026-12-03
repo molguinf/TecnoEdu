@@ -12,7 +12,8 @@
                     <span aria-hidden="true">←</span> Back to catalog
                 </a>
             </nav>
-            <span class="course-tag mt-3">@Model.CategoryName</span>
+            <a class="course-tag mt-3" asp-controller="Courses" asp-action="Index" asp-route-categoryId="@Model.CategoryId"
+               title="See all courses in @Model.CategoryName">@Model.CategoryName</a>
             <h1 class="page-title">@Model.Title</h1>
             <p class="hero-lead mb-0">
                 <a asp-controller="Institutes" asp-action="Details" asp-route-id="@Model.InstituteId">@Model.InstituteName</a>
@@ -68,6 +69,7 @@
                         </article>
                     }
                 </div>
+                <p class="course-meta mt-3 mb-0">To book a seat, contact the institute.</p>
             }
         </section>
     </div>
@@ -87,10 +89,10 @@
                     <dd class="text-break"><a href="mailto:@Model.InstituteEmail">@Model.InstituteEmail</a></dd>
                 </dl>
                 <a class="btn btn-brand w-100" href="mailto:@Model.InstituteEmail?subject=@Uri.EscapeDataString("Question: " + Model.Title)">
-                    Contact the institute
+                    Email the institute
                 </a>
                 <a class="btn btn-outline-brand w-100 mt-2" asp-controller="Institutes" asp-action="Details" asp-route-id="@Model.InstituteId">
-                    View institute
+                    View institute and courses
                 </a>
             </div>
         </div>

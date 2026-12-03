@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
 using TecnoEdu.Models.ViewModels;
+using TecnoEdu.Services;
 
 namespace TecnoEdu.Controllers
 {
@@ -17,18 +18,15 @@ namespace TecnoEdu.Controllers
         // GET: Institutes?search=tecno&city=Cochabamba
         public async Task<IActionResult> Index(string? search, string? city)
         {
-            search = search?.Trim() ?? "";
-            city = city?.Trim() ?? "";
-
-            // Institutes that are not approved yet are never shown.
-            var approved = _dbContext.Institutes.Where(i => i.VerificationStatus == "Approved");
-
             var model = new InstituteDirectoryViewModel
             {
-                Search = search,
-                City = city
+                Search = search?.Trim() ?? "",
+                City = city?.Trim() ?? ""
             };
 
+            var approved = CatalogQueries.ApprovedInstitutes(_dbContext);
+
+            // Cities for the drop-down list.
             model.Cities = await approved
                 .Select(i => i.City.Trim())
                 .Where(name => name != "")
@@ -37,13 +35,13 @@ namespace TecnoEdu.Controllers
                 .ToListAsync();
 
             var institutes = approved;
-            if (search != "")
+            if (model.Search != "")
             {
-                institutes = institutes.Where(i => i.Name.Contains(search));
+                institutes = institutes.Where(i => i.Name.Contains(model.Search));
             }
-            if (city != "")
+            if (model.City != "")
             {
-                institutes = institutes.Where(i => i.City.Trim() == city);
+                institutes = institutes.Where(i => i.City.Trim() == model.City);
             }
 
             model.Institutes = await institutes
@@ -66,45 +64,32 @@ namespace TecnoEdu.Controllers
         // GET: Institutes/Details/5
         public async Task<IActionResult> Details(int id)
         {
-            var model = await _dbContext.Institutes
-                .Where(i => i.InstituteId == id && i.VerificationStatus == "Approved")
-                .Select(i => new InstituteDetailsViewModel
-                {
-                    InstituteId = i.InstituteId,
-                    Name = i.Name,
-                    Description = i.Description,
-                    Address = i.Address,
-                    City = i.City,
-                    Phone = i.Phone,
-                    Email = i.ContactEmail,
-                    Website = i.Website,
-                    LogoUrl = i.LogoUrl
-                })
-                .FirstOrDefaultAsync();
+            var institute = await CatalogQueries.ApprovedInstitutes(_dbContext)
+                .FirstOrDefaultAsync(i => i.InstituteId == id);
 
-            if (model == null)
+            if (institute == null)
             {
                 return NotFound();
             }
 
-            // Only http/https links are rendered, so a value like "javascript:..." can't run.
-            model.Website = SafeUrl(model.Website);
-            model.LogoUrl = SafeUrl(model.LogoUrl);
+            var courses = CatalogQueries.PublicCourses(_dbContext)
+                .Where(c => c.InstituteId == id)
+                .OrderBy(c => c.Title);
 
-            model.Courses = await _dbContext.Courses
-                .Where(c => c.InstituteId == id && c.IsActive)
-                .OrderBy(c => c.Title)
-                .Select(c => new CourseCard
-                {
-                    CourseId = c.CourseId,
-                    Title = c.Title,
-                    CategoryId = c.CategoryId,
-                    CategoryName = c.Category.Name,
-                    InstituteName = c.Institute.Name,
-                    DurationHours = c.DurationHours,
-                    Modality = c.Modality
-                })
-                .ToListAsync();
+            var model = new InstituteDetailsViewModel
+            {
+                InstituteId = institute.InstituteId,
+                Name = institute.Name,
+                Description = institute.Description,
+                Address = institute.Address,
+                City = institute.City,
+                Phone = institute.Phone,
+                Email = institute.ContactEmail,
+                // Only http/https links are shown, so a value like "javascript:..." can't run.
+                Website = SafeUrl(institute.Website),
+                LogoUrl = SafeUrl(institute.LogoUrl),
+                Courses = await CatalogQueries.ToCards(courses).ToListAsync()
+            };
 
             return View(model);
         }

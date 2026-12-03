@@ -15,9 +15,8 @@
                  stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
             @(Model.DurationHours != null ? $"{Model.DurationHours} hours" : "Duration on request") · @Model.Modality
         </p>
-        <p class="course-meta">Fees and seats: ask the institute</p>
         <a class="btn btn-outline-brand w-100 mt-auto" asp-controller="Courses" asp-action="Details" asp-route-id="@Model.CourseId">
-            View details <span aria-hidden="true">→</span><span class="visually-hidden"> of @Model.Title</span>
+            See dates and fees <span aria-hidden="true">→</span><span class="visually-hidden"> of @Model.Title</span>
         </a>
     </div>
 </article>
