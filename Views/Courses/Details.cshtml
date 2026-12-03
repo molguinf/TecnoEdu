@@ -25,6 +25,12 @@
 
 <div class="row g-4 pt-5">
     <div class="col-lg-8">
+        @if (TempData["ReservationFeedback"] is string feedback)
+        {
+            <div class="alert @(TempData["ReservationSuccess"] is bool success && success ? "alert-success" : "alert-warning")" role="status">
+                @feedback
+            </div>
+        }
         <section class="mb-5" aria-labelledby="about-title">
             <h2 id="about-title" class="section-title">About the course</h2>
             <p class="detail-text">@Model.Description</p>
@@ -65,11 +71,29 @@
                                 <span class="badge @(seats > 0 ? "badge-available" : "badge-soldout")">
                                     @(seats > 0 ? $"{seats} seats available" : "Sold out")
                                 </span>
+                                @if (seats > 0)
+                                {
+                                    if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
+                                    {
+                                        <form asp-controller="Courses" asp-action="ReserveSeat" asp-route-id="@Model.CourseId"
+                                              asp-route-offerId="@offer.OfferId" asp-antiforgery="true" method="post" class="mt-2">
+                                            <button type="submit" class="btn btn-brand">Reserve Seat</button>
+                                        </form>
+                                    }
+                                    else if (User.Identity?.IsAuthenticated != true)
+                                    {
+                                        <a class="btn btn-brand mt-2" asp-controller="Account" asp-action="Login"
+                                           asp-route-returnUrl="@Url.Action("Details", "Courses", new { id = Model.CourseId })">Reserve Seat</a>
+                                    }
+                                    else
+                                    {
+                                        <p class="course-meta mt-2 mb-0">Please sign in as a student to reserve a seat.</p>
+                                    }
+                                }
                             </div>
                         </article>
                     }
                 </div>
-                <p class="course-meta mt-3 mb-0">To book a seat, contact the institute.</p>
             }
         </section>
     </div>

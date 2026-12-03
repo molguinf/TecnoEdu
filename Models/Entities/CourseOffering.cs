@@ -33,7 +33,7 @@ public class CourseOffering
     [Range(1, int.MaxValue)]
     public int TotalCapacity { get; set; }
 
-    // Regla de negocio inicial: Open permite reservas. Confirmar con el equipo.
+    // Open offerings accept reservation requests.
     [Required]
     [StringLength(20)]
     public string Status { get; set; } = "Open";

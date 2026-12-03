@@ -2,8 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TecnoEdu.Models.Entities;
 
-// Modelo de apoyo necesario para materializar las FK del diagrama.
-// Confirmar con I1/I2 si ya tienen su propia implementación de Institute.
+// Institute entity used by the related foreign keys.
 public class Institute
 {
     [Key]

@@ -3,8 +3,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace TecnoEdu.Models.Entities;
 
-// User Identity: AspNetUsers, llave de tipo string/nvarchar(450).
-// Este modelo debe consolidarse con el que implemente el responsable de autenticación.
+// Identity user in AspNetUsers, with a string/nvarchar(450) key.
 public class ApplicationUser : IdentityUser
 {
     [Required, StringLength(150)]

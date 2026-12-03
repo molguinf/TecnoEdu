@@ -12,8 +12,7 @@ builder.Services.AddDbContext<TecnoEduDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("TecnoEduConnection")));
 
-// Necesario para generar AspNetUsers, AspNetRoles y sus relaciones.
-// Coordinar las vistas de Login/Registro con el integrante de autenticación.
+// Identity creates AspNetUsers, AspNetRoles, and their relationships.
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;

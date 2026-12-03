@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TecnoEdu.Data;
@@ -10,10 +12,12 @@ namespace TecnoEdu.Controllers
     {
         private const int PageSize = 9;
         private readonly TecnoEduDbContext _dbContext;
+        private readonly ISeatAvailabilityService _seatService;
 
-        public CoursesController(TecnoEduDbContext dbContext)
+        public CoursesController(TecnoEduDbContext dbContext, ISeatAvailabilityService seatService)
         {
             _dbContext = dbContext;
+            _seatService = seatService;
         }
 
         // GET: Courses?search=web&modality=Presencial&categoryId=1&page=2
@@ -64,6 +68,26 @@ namespace TecnoEdu.Controllers
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Student")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReserveSeat(int id, int offerId)
+        {
+            var belongsToCourse = await CatalogQueries.PublicCourses(_dbContext)
+                .AnyAsync(c => c.CourseId == id && c.Offerings.Any(o => o.OfferingId == offerId));
+            if (!belongsToCourse)
+                return NotFound();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Challenge();
+
+            var result = await _seatService.ReserveAsync(offerId, userId);
+            TempData["ReservationFeedback"] = result.InquiryMessage;
+            TempData["ReservationSuccess"] = result.Success;
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         // GET: Courses/Details/5
